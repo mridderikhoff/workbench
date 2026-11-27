@@ -19,6 +19,8 @@ ids stable and scope refine edits to the handed concern keys.
   copies or re-querying held elements, such as an observer entry's target.
 - `craft-3.11` Group larger stylesheets into headed sections in DOM order. Put variant and state overrides
   directly after their base rule.
+- `craft-3.12` Give variable text in flex or grid a shrink contract and stable frame. Keep
+  full text reachable; check zero, one, many items and the longest realistic label.
 - `craft-5.1` Explain a non-obvious constraint beside the operation in one or two lines.
   See `craft-5.2` for template landmarks.
 - `craft-5.2` Delete comments whose meaning the code already carries. Keep template landmarks that
@@ -45,6 +47,10 @@ ids stable and scope refine edits to the handed concern keys.
   Use **verify** when volume is unknown → [`performance.md`](packets/performance.md) → "2. Reactivity".
 - `perf-7.1` Name a material cost the probes miss and the input or resource that drives it.
   Verify repeated subtree work at representative volume → `schema.md` → "Wildcard rule".
+- `correct-6.9` Use native controls with correct names and states; name repeated actions for their items.
+- `correct-6.10` Keep focus visible and restore it to a logical target after DOM changes.
+- `correct-6.11` Guard non-trivial motion; the reduced form still shows the state change.
+- `correct-6.12` Keep focus, selection and control boundaries visible in forced colours.
 - `correct-7.1` Name a material wrong result the probes miss, its triggering input or sequence,
   and the correct result → `schema.md` → "Wildcard rule".
 

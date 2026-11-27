@@ -212,6 +212,11 @@ design tokens, and component styling. Use class prefixes recorded by repo profil
   that rule. Reordering
   is **fix** only when the compiled-specificity and source-order winner of every rule pair
   stays the same; otherwise state the pair that changes.
+- `craft-3.12` **Content extremes.** A flex or grid child with variable-length text and no
+  shrink contract (`min-width: 0` or equivalent), unreachable truncation, or a frame that
+  breaks with zero, one, many items, or the longest realistic label is a finding. Give it a
+  shrink contract and stable frame; keep full text reachable by wrap, tooltip, or full accessible name.
+  Bounded text is allowed when reachable. Use **verify** for render-only breaks; see `correct-1.1` for data edges.
 
 ## 4. Performance
 

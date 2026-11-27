@@ -119,6 +119,7 @@ commit whose message starts `personal(mr-craft): sync with ds-craft` and records
 | 2026-11-27 | mr → ds | `craft-1.12` input names; `craft-2.13` point-of-use values. |
 | 2026-11-27 | mr → ds | `craft-2.2` stored copies; `craft-2.7` dead guarded bindings; `craft-6.5` necessary test code. |
 | 2026-11-27 | mr → ds | Request routing. |
+| 2026-11-27 | both | `craft-3.12` content extremes in both. Forced colours: mr `correct-6.12`, ds `contract-4.11`. `correct-6.9`–`6.11` stay mr-only; ds `contract-4.x` covers them. |
 
 ## Source-only probe IDs omitted
 
@@ -174,6 +175,9 @@ craft; a repository skill remains responsible for the underlying rule.
 | `contract-4.6` | Repository-specific accessible contract. |
 | `contract-4.7` | Repository-specific accessible contract. |
 | `contract-4.8` | Repository-specific accessible contract. |
+| `contract-4.9` | Repository-specific accessible contract. |
+| `contract-4.10` | Repository-specific accessible contract. |
+| `contract-4.11` | Repository-specific accessible contract. |
 | `contract-5.1` | Repository-specific verified contract. |
 | `contract-5.2` | Repository-specific verified contract. |
 | `contract-5.3` | Repository-specific verified contract. |
@@ -256,6 +260,9 @@ craft; a repository skill remains responsible for the underlying rule.
 | `contract-4.6` | Repository-specific accessibility contract. |
 | `contract-4.7` | Repository-specific accessibility contract. |
 | `contract-4.8` | Repository-specific accessibility contract. |
+| `contract-4.9` | Repository-specific accessibility contract. |
+| `contract-4.10` | Repository-specific accessibility contract. |
+| `contract-4.11` | Repository-specific accessibility contract. |
 | `contract-5.1` | Repository-specific internationalization contract. |
 | `contract-5.2` | Repository-specific internationalization contract. |
 | `contract-6.1` | Repository-specific verified contract. |

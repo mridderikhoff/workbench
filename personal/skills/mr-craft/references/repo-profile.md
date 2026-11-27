@@ -53,6 +53,7 @@ repository. Record these roles:
 | `i18n` | Translation and user-visible string rules. |
 | `comments` | Comment and documentation conventions. |
 | `component-library` | The repository's component skill, catalog, and public use rules. |
+| `accessibility` | Keyboard, focus, accessible names, motion, and forced-colors rules. |
 | `conventions` | Non-obvious instructions such as import proxies, class prefixes, and package manager choices. |
 
 Also record any visual-design skill as an optional source for visual work. Read the
@@ -84,7 +85,7 @@ Use this shape so a writer or reviewer can inspect the profile quickly:
 - Gates: typecheck <command or none>; QA <command or none>; retry <command or none>
 - Test stack: <per-project evidence>
 - Rule roles: angular <path and section or none>; scss ...; i18n ...;
-  comments ...; component-library ...; conventions ...
+  comments ...; component-library ...; accessibility ...; conventions ...
 - Visual-design skill: <path or none>
 - Repository craft skill: <name and path or none>
 - Contract packets: <names and paths or none>

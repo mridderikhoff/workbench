@@ -7,15 +7,16 @@ where its behavior occurs, including relevant tests.
 A probe applies wherever the behaviour it covers occurs, whatever the folder: local form
 validation and option values apply to a form component that loads no data and holds no store
 state, and component-local state counts for § 3. A reviewer answers `not applicable — <why>`
-only when the target has no instance of the probe's behaviour. § 6 covers every component
-that declares inputs, a `model()`, or outputs another component binds.
+only when the target has no instance of the probe's behaviour. § 6 covers components with
+interactive behaviour or with inputs, a `model()`, or outputs another component binds.
 
 This is a static, read-only review of whether the code produces the right result. A finding
 names the concrete input or sequence that produces the wrong one ("an empty `documents`
 response renders 'No documents' after a 500", "deleting the selected row leaves `selectedId`
 pointing at nothing") and states the correct result. A suspicion with no such input is not a
-finding. Security, accessibility, and test quality are outside this packet; `angular` § 6
-judges tests, and a repo contract packet judges public component contracts.
+finding. Security and test quality are outside this packet; `angular` § 6 judges tests, and
+a repo contract packet judges public component contracts. § 6 judges local accessibility
+behaviour.
 
 Each probe states its rule in plain terms and names its source where one exists. Cite the
 packet's section heading when the probe itself is the rule. Where a probe overlaps another
@@ -180,7 +181,8 @@ HTML and existing repository controls where they cover the behaviour. See
 repo profile → `component-library` → its component selection guidance,
 repo profile → `angular` → components and signal state, and
 repo profile → `angular` →
-model inputs and view and content queries.
+model inputs and view and content queries. For accessibility findings, cite
+repo profile → `accessibility` when it has a relevant rule; otherwise cite this § 6.
 
 - `correct-6.1` **Value changes emit on user action.** A value-change output or `model()` whose
   spec or doc comment requires a user action emits only on that action. Emitting on init, on a
@@ -221,6 +223,22 @@ model inputs and view and content queries.
   outside-click handlers — treats a portaled surface (a tooltip, an overlay) as inside the
   component that opened it. When the surface closes, emit the dismissal event described
   by its public contract.
+- `correct-6.9` **Native semantics and names.** A custom interactive element where a native
+  one exists, a missing or wrong accessible name, role, or state, or identical names on
+  repeated controls is a finding. Use native elements first; add `aria-*` only for what
+  native HTML cannot say, and include each item's label in its control's name. Equivalent
+  repository controls are allowed.
+- `correct-6.10` **Focus visible and kept.** Removing a focus indicator without a visible
+  replacement, or leaving focus on `body` after closing an overlay or removing the focused
+  item, is a finding. Provide a visible indicator and move focus to the trigger or nearest
+  logical item. See `correct-6.7` for the active item and `correct-6.5` for loading.
+- `correct-6.11` **Reduced motion.** A non-trivial animation without a `prefers-reduced-motion`
+  guard is a finding. The reduced form still communicates the state change; a frozen spinner
+  reads as stuck. Opacity fades and instant state changes are allowed.
+- `correct-6.12` **Forced-colour states.** A focus ring, selected state, or control boundary
+  drawn only with box-shadow or background colour, so it vanishes under `forced-colors:
+  active`, is a finding. Add a transparent outline or border, or a forced-colours rule with
+  system colours. Decorative fills are allowed.
 
 ## 7. Other material concern
 
@@ -233,5 +251,6 @@ model inputs and view and content queries.
 Every row states the correct result. **mandated** when an existing type, spec, doc comment, or cited rule
 determines it (the spinner stops on failure, the calendar day does not shift, a 500 is not
 rendered as "No documents", an unknown key falls back), with the Finding naming the failing
-input and the Action naming a regression test that drives it. The refine writer adds the test. The orchestrator runs the scoped gates specified by
+input and the Action naming a regression test that drives it. A `correct-6.9`–`correct-6.12`
+row with no repository rule behind it is **default**, citing § 6. The refine writer adds the test. The orchestrator runs the scoped gates specified by
 [`SKILL.md`](../../SKILL.md).
