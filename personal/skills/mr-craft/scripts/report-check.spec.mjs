@@ -13,7 +13,7 @@ const root = path.resolve(directory, 'fixtures/root-tsconfig');
 const packetFile = path.join(directory, 'fixtures/packet.md');
 const probes = ['craft-1.1', 'craft-1.3'];
 
-function report(rows, coverage = '2 of 2', metadata = '{"packet":"angular","section":"1"}') {
+function report(rows, coverage = '2 of 2', metadata = '{"packet":"craft","section":"1"}') {
   return `<!-- mr-craft-report: ${metadata} -->\n\n## Files reviewed\n\n- \`libs/widgets/example.ts\` — target\n\n## Findings\n\n| Probe | Finding (\`file:line\`) | Class | Action |\n| --- | --- | --- | --- |\n${rows.join('\n')}\n\n## Coverage: ${coverage} probes examined\n\n| Probe | Finding (\`file:line\`) | Class | Action |\n| --- | --- | --- | --- |\n\n## Debt\n`;
 }
 
@@ -27,7 +27,7 @@ test('accepts complete coverage with an open finding', () => {
 });
 
 test('validates Additions independently from probe coverage', () => {
-  const base = report(completeRows, '2 of 2', '{"packet":"angular","section":"2"}')
+  const base = report(completeRows, '2 of 2', '{"packet":"craft","section":"2"}')
     .replace('— target', '— changed');
   const withAdditions = (rows) => base.replace('## Findings', `## Additions\n\n| Addition (\`file:line\`) | Decision | Reason |\n| --- | --- | --- |\n${rows.join('\n')}\n\n## Findings`);
   const valid = withAdditions(['| `example.ts:4` field | keep | Required public input contract |']);
@@ -42,7 +42,7 @@ test('validates Additions independently from probe coverage', () => {
 });
 
 test('delete and derive additions cite a matching Findings location', () => {
-  const base = report(completeRows, '2 of 2', '{"packet":"angular","section":"2"}')
+  const base = report(completeRows, '2 of 2', '{"packet":"craft","section":"2"}')
     .replace('— target', '— changed');
   const withAdditions = (rows) => base.replace('## Findings', `## Additions\n\n| Addition (\`file:line\`) | Decision | Reason |\n| --- | --- | --- |\n${rows.join('\n')}\n\n## Findings`);
   for (const decision of ['delete', 'derive']) {
@@ -57,7 +57,7 @@ test('escaped pipes stay inside table cells and aligned separators are ignored',
     '| `craft-1.1` | `example.ts:4` Missing \\| label | fix | Remove \\| binding |',
     completeRows[1],
   ];
-  const base = report(rows, '2 of 2', '{"packet":"angular","section":"2"}')
+  const base = report(rows, '2 of 2', '{"packet":"craft","section":"2"}')
     .replace('— target', '— changed')
     .replaceAll('| --- | --- | --- | --- |', '| :--- | :---: | ---: | --- |');
   const source = base.replace('## Findings', '## Additions\n\n| Addition (`file:line`) | Decision | Reason |\n| :--- | :---: | ---: |\n| `example.ts:4` field | keep | Preserve \\| input |\n\n## Findings');
@@ -80,6 +80,20 @@ test('checks a completed architecture report against its packet probes', () => {
   ];
   writeFileSync(file, report(rows, '2 of 2', '{"packet":"architecture"}'));
   assert.deepEqual(checkReportFile(file, { root, packetFile }), []);
+});
+
+test('checks script probe coverage with existing not-applicable form', () => {
+  const canonical = packetProbes('correctness', undefined, path.join(directory, '../references/packets/correctness.md'));
+  assert.deepEqual(canonical.filter((id) => id.startsWith('correct-8.')), ['correct-8.1', 'correct-8.2', 'correct-8.3', 'correct-8.4', 'correct-8.5', 'correct-8.6']);
+  const rows = canonical.map((id) => `| \`${id}\` | not applicable — no matching behavior in script | | none |`);
+  assert.deepEqual(checkReport(report(rows, `${canonical.length} of ${canonical.length}`, '{"packet":"correctness"}'), canonical), []);
+});
+
+test('rejects retired angular packet identity', () => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'mr-craft-report-'));
+  const file = path.join(folder, 'report.md');
+  writeFileSync(file, report(completeRows, '2 of 2', '{"packet":"angular","section":"1"}'));
+  assert.deepEqual(checkReportFile(file, { root, packetFile }), ['invalid report metadata packet or section']);
 });
 
 test('reports a missing file and malformed metadata', () => {
@@ -142,7 +156,7 @@ test('CLI reports batch success in one line and failures per report', () => {
   const folder = mkdtempSync(path.join(os.tmpdir(), 'mr-craft-report-'));
   const first = path.join(folder, 'first.md');
   const second = path.join(folder, 'second.md');
-  const canonical = packetProbes('angular', '1', path.join(directory, '../references/packets/angular.md'));
+  const canonical = packetProbes('craft', '1', path.join(directory, '../references/packets/craft.md'));
   const rows = canonical.map((probe) => `| \`${probe}\` | no findings — 1 file inspected | | none |`);
   const source = report(rows, `${canonical.length} of ${canonical.length}`);
   writeFileSync(first, source);

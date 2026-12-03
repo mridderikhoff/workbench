@@ -10,10 +10,11 @@ This portable skill derives from two repository skills. The primary source is
 | `ds-craft/references/verbs/build.md` | `references/verbs/build.md` | Keep build and triage. |
 | Both sources' `references/verbs/{refine,report}.md` | Same paths | Use neutral targets and profile gates. |
 | Both sources' `references/{schema,reviewer,writer-digest}.md` | Same paths | Keep report classes, coverage, and reviewer limits. |
-| `ds-craft/references/packets/angular-craft.md`, `cl-craft/references/packets/angular.md` | `references/packets/angular.md` | Keep the shared probe IDs and neutral title. |
+| `ds-craft/references/packets/angular-craft.md`, `cl-craft/references/packets/angular.md` | `references/packets/craft.md` | Rename the portable packet from `angular` to `craft`; keep shared probe IDs and historical source paths. |
 | Both sources' `references/packets/{performance,correctness,architecture}.md` | Same paths | Keep shared probes and neutral rule citations. |
 | Both sources' `scripts/report-*.mjs` and specs | `scripts/report-*.mjs` and specs | Resolve root, targets, packages, packets, and fixtures without a repo layout. |
 | None | `references/repo-profile.md` | Discover repository rules, gates, and targets per run. |
+| Standalone JavaScript script guidance | `references/packets/correctness.md` §8 | Add `correct-8.1`–`correct-8.6` for CLI failures, remote calls, reruns, inputs, secrets, and paths. |
 | `ds-craft/references/packets/{ds-contract,ds-consumer}.md`, `cl-craft/references/packets/cl-contract.md` | No portable packet | Published component contracts and catalog adoption belong to the repository skill. |
 
 ## Probe changes
@@ -102,7 +103,7 @@ commit whose message starts `personal(mr-craft): sync with ds-craft` and records
 1. List commits since each recorded revision: in cl-strategy, run
    `git log <rev>..origin/develop -- .agents/skills/ds-craft`; in workbench, run
    `git log <rev>..main -- personal/skills/mr-craft`.
-2. Compare probe ID sets in the shared packets: `angular-craft` ↔ `angular`, `performance`,
+2. Compare probe ID sets in the shared packets: `angular-craft` ↔ `craft`, `performance`,
    `correctness`, and `architecture`. Port each generalizable change in both directions,
    using a worktree and PR in each destination repo. Cite concrete DS rules in ds-craft;
    route repository facts through the repo profile in mr-craft. Never port contract or

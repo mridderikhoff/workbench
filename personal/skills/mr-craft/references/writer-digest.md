@@ -4,17 +4,17 @@ Read these recurring probes with the assigned packet sections before editing. Th
 governs if an entry differs. Read the relevant rule sources in the repo profile. Keep probe
 ids stable and scope refine edits to the handed concern keys.
 
-## angular
+## craft
 
 - `craft-1.1` Name folders and identifiers for their roles so the tree or call site explains them.
 - `craft-1.5` Use one term per concept and keep distinct states distinct. Follow the repo profile's state vocabulary.
-- `craft-1.6` Name opaque arguments, such as `{ restoreFocus: false }`, and give exclusive modes a typed union.
+- `craft-1.6` Name opaque arguments, such as `{ restoreFocus: false }`. In type-checked code, give exclusive modes a typed union.
   Keep clear state and opt-in flags, state forwarding, and framework signatures.
 - `craft-1.8` Spell out names. Keep abbreviations allowed by repo profile → `angular` → Angular conventions.
 - `craft-1.12` Name inputs for their role, not after a global attribute such as `title` or `id`.
 - `craft-2.2` Use input defaults for default-only resolvers and `computed` or getters for stored
   copies of source state. Give effects and render callbacks a clear purpose → repo profile → `angular` → signal state.
-- `craft-2.12` Use early guards and at most three branch levels in TypeScript. Use `craft-2.10` for template boundaries.
+- `craft-2.12` Use early guards and at most three branch levels in TypeScript or JavaScript. Use `craft-2.10` for template boundaries.
 - `craft-2.13` Read framework or platform values at the point of use rather than keeping
   copies or re-querying held elements, such as an observer entry's target.
 - `craft-3.11` Group larger stylesheets into headed sections in DOM order. Put variant and state overrides
@@ -33,6 +33,17 @@ ids stable and scope refine edits to the handed concern keys.
 - `craft-6.2` Split unrelated test behaviours. Keep assertions that establish one behaviour together.
 - `craft-6.7` Assert independent expectations or public outcomes, such as emitted values.
   A mirrored derivation or collaborator call alone does not establish the behaviour.
+
+- `craft-2.6` TypeScript-only: use `unknown` with guards; avoid assertions and non-null escapes.
+
+## scripts
+
+- `correct-8.1` Report failure with a non-zero exit status after pending output flushes.
+- `correct-8.2` Check HTTP status and bound unattended calls with a timeout or abort.
+- `correct-8.3` Make external writes safe to rerun; keep `--dry-run` read-only.
+- `correct-8.4` Validate required arguments, environment values, and files before effects.
+- `correct-8.5` Keep secrets out of logs, errors, CI output, and files.
+- `correct-8.6` Pass shell arguments as arrays; resolve script-relative paths from the script.
 
 ## performance and correctness
 

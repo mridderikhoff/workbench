@@ -17,8 +17,9 @@ Resolve the named target (a PR target resolves per [`SKILL.md`](../../SKILL.md) 
 
 | Target | Packets |
 | --- | --- |
-| Angular target | `angular`, `performance`, `correctness`, and `architecture` on the named target. Split `angular` by numbered section for larger scopes ([`report.md`](report.md) step 3). |
-| Other TypeScript libraries or browser test projects | Choose applicable TypeScript, correctness, performance, and architecture probes for the target. |
+| Angular target | `craft`, `performance`, `correctness`, and `architecture` on the named target. Split `craft` by numbered section for larger scopes ([`report.md`](report.md) step 3). |
+| Other TypeScript libraries or browser test projects | Choose applicable craft, correctness, performance, and architecture probes for the target. |
+| Standalone JavaScript script | `craft`, `correctness`, `performance`, and `architecture` as applicable under [`schema.md`](../schema.md#script-applicability). |
 
 Record the scoped subtargets in the report. Apply each packet only to the scope it covers.
 Architecture, when in the plan, forms phase 1 with one whole-target reviewer subagent, including when
@@ -134,7 +135,7 @@ hand-off.
    committed, and its row is reported as "applied — unverified", never as verified. The final
    report describes the edited tree. The writer never reviews its own edits. When an applied
    row adds code (a helper, wrapper, member, element, or branch), the re-review also runs the
-   `angular` subtraction section against that added code, so a refine edit never lands
+   `craft` subtraction section against that added code, so a refine edit never lands
    code the next pass would delete. Intermediate re-reviews may resume the original reviewer
    to check its applied rows, and cover only the diff since that packet's recorded `HEAD`.
    Once any round of a packet in a phase applies a **fix**, **mandated**, or **default** row, or an

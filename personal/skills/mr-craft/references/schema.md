@@ -44,6 +44,30 @@ After its metadata header, the report lists one line per first-party file in sco
 alias names the alias, as in `consumed via <importer> (@workspace/forms)`.
 Third-party packages are not listed.
 
+### Script applicability
+
+Use this table for standalone `.js`, `.mjs`, and `.cjs` script targets. Answer every
+inapplicable probe `not applicable — <why>` under "One row per probe".
+Outside script or Node-run code, correctness §8 rows use
+`not applicable — not a script`.
+
+| Packet | Applies | Does not apply |
+| --- | --- | --- |
+| `craft` | §1 Names, §2 language-general subtraction and nesting (including `craft-2.12`), §5 Comments, §6 Tests, §7 wildcard | §2 Angular, signal, and template probes; §3 CSS; §4 Performance pointer |
+| `correctness` | §1–4, §7 wildcard, §8 Scripts and CLIs; judge §5 HTTP API contract probes by use | §5 forms and routes, §6 component behaviour |
+| `performance` | §1 Data work, §5 Loading and network, §7 wildcard | §2–4 and §6 |
+| `architecture` | Whole packet | None by section; answer irrelevant probes individually |
+
+TypeScript-only checks such as typed unions in `craft-1.6`, `unknown` with guards,
+assertions, and non-null assertions in `craft-2.6` apply only when the script opts into
+type checking. Otherwise answer `not applicable — untyped script` for a wholly typed probe;
+judge the language-general part of a mixed probe. Report skeletons retain all packet ids,
+so reviewers record these answers in coverage. A probe inside an applicable section
+that depends on Angular signals, templates, components, inputs or outputs, class prefixes,
+the repo profile’s `angular` role, or TestBed/Spectator is
+`not applicable — not Angular` for scripts. This includes `craft-1.11`, `craft-1.12`,
+correctness §3 signal probes, and performance §1 signal-state probes.
+
 ### Diff-scoped targets
 
 An explicitly named branch or PR limits findings and edits to its recorded diff and the
@@ -67,7 +91,7 @@ rule. Cite that packet section in the finding.
 
 | Probe | Finding (`file:line`) | Class | Action |
 | --- | --- | --- | --- |
-| `craft-1.1` | `text-input.component.ts:42` `pushedSize` names the mechanism (`angular` packet → §1 Names) | fix | Rename to `formFieldSize`; update its two reads |
+| `craft-1.1` | `text-input.component.ts:42` `pushedSize` names the mechanism (`craft` packet → §1 Names) | fix | Rename to `formFieldSize`; update its two reads |
 | `craft-2.7` | no findings — 4 template bindings, all read by the template | | none |
 
 - **Probe** is the packet bullet's id in backticks, exactly as the packet writes it; the
@@ -190,14 +214,14 @@ or tests a claim.
 ## Report layout
 
 Each reviewer fills one report from the skeleton. Keep the first line
-`<!-- mr-craft-report: {"packet":"<packet>"} -->`. An angular section report also
+`<!-- mr-craft-report: {"packet":"<packet>"} -->`. A craft section report also
 has a `section` key as supplied by the skeleton. The metadata identifies the packet and
 any section for `report-check.mjs`.
 
 Keep the sections in this order:
 
 1. `## Files reviewed`, with the file list described above.
-2. For diff-scoped `angular` reports covering §2, `## Additions` immediately follows Files
+2. For diff-scoped `craft` reports covering §2, `## Additions` immediately follows Files
    reviewed. List each added or changed declaration (field, signal, computed, input/output,
    method, host binding, listener, template binding, helper, or test) in a table with
    `| Addition (\`file:line\`) | Decision | Reason |`. Use `keep`, `delete`, or `derive`;

@@ -1,6 +1,6 @@
 # Packet: correctness
 
-Apply this packet to Angular and TypeScript targets listed in the repo profile, including
+Apply this packet to Angular, TypeScript, and script targets listed in the repo profile, including
 their consumed code ([`../schema.md`](../schema.md) → "Review scope"). Apply a probe
 where its behavior occurs, including relevant tests.
 
@@ -14,9 +14,9 @@ This is a static, read-only review of whether the code produces the right result
 names the concrete input or sequence that produces the wrong one ("an empty `documents`
 response renders 'No documents' after a 500", "deleting the selected row leaves `selectedId`
 pointing at nothing") and states the correct result. A suspicion with no such input is not a
-finding. Security and test quality are outside this packet; `angular` § 6 judges tests, and
-a repo contract packet judges public component contracts. § 6 judges local accessibility
-behaviour.
+finding. Security beyond § 8 and test quality are outside this packet; `craft` § 6 judges
+tests, and a repo contract packet judges public component contracts. § 6 judges local
+accessibility behaviour.
 
 Each probe states its rule in plain terms and names its source where one exists. Cite the
 packet's section heading when the probe itself is the rule. Where a probe overlaps another
@@ -245,6 +245,34 @@ repo profile → `accessibility` when it has a relevant rule; otherwise cite thi
 - `correct-7.1` Use independent judgment to identify a material wrong result this packet's
   named probes miss. Name the failing input or sequence and the correct result;
   `schema.md` → "Wildcard rule".
+
+## 8. Scripts and CLIs
+
+Outside script or Node-run code, answer §8 probes `not applicable — not a script`.
+
+- `correct-8.1` **Exit status.** A failure that ends with exit 0, a swallowed unhandled
+  rejection or top-level await failure, or `process.exit()` before pending output flushes
+  is a finding. Set `process.exitCode` or exit non-zero after reporting. A deliberate
+  best-effort step may log and continue.
+- `correct-8.2` **Remote calls.** A `fetch` or HTTP response treated as success without a
+  non-2xx status check is a finding. An unattended call without a timeout or abort is
+  also a finding. Check status and bound unattended calls; an interactive one-off may
+  wait visibly, but still checks status.
+- `correct-8.3` **Safe reruns.** An external write that can duplicate, clobber, or
+  half-apply work on rerun or interruption is a finding. A `--dry-run` path that writes
+  is a finding. Check before writing with a stable identifier, or validate everything
+  and build the full change before the first write. A read-only dry run is allowed.
+- `correct-8.4` **Inputs before effects.** An argument, environment value, or required
+  file validated after the first side effect, or a required value that silently falls
+  back to a default when missing, is a finding. Validate inputs first and name the
+  missing input in the failure. Optional inputs may have documented defaults.
+- `correct-8.5` **Secret exposure.** A token, password, or auth header that can reach
+  logs, errors, CI output, or a written file is a finding. Redact it at every output
+  boundary; logging that a secret is present or naming its source is allowed.
+- `correct-8.6` **Shell and paths.** Concatenating untrusted or file-derived values into
+  a shell command, or resolving a script-relative path from `process.cwd()`, is a
+  finding. Use `execFile` or `spawn` argument arrays and `import.meta.url` or
+  `__dirname`. Deliberately working-directory-relative paths are allowed.
 
 ## Classification
 

@@ -1,6 +1,6 @@
 # Packet: architecture
 
-Apply this packet to Angular and TypeScript targets listed in the repo profile. Read
+Apply this packet to Angular, TypeScript, and standalone JavaScript script targets listed in the repo profile. Read
 [`../schema.md`](../schema.md) → "Review scope", then related consumers, implementers,
 and rationale only; name bounded reading in the evidence.
 This design review excludes PR fetching, backend expansion, and style, naming, comment,
@@ -55,7 +55,7 @@ contracts need no empty runtime spec.
 A one-caller private boundary can earn its place through cohesion, ownership, lifetime, or
 change isolation when its seam costs less than local work. For HTML templates, compare existing structure, a section landmark,
 and a private component, including its typed contract, host DOM, CSS, focus, queries,
-accessibility, and lifetime. Neither length nor single use decides; `angular` owns comment
+accessibility, and lifetime. Neither length nor single use decides; `craft` § 5 owns comment
 wording. Give shared resources one owner while allowing coordinated composition. A short scan
 of the public entry and each owner should reveal duty, state, and flow. Helpers or folders do
 not excuse a sprawling coordinator or multi-responsibility owner; file length alone proves neither.

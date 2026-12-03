@@ -64,17 +64,17 @@ test('diff scope normalizes dot and backslash paths', () => {
   assert.match(report, /`libs\/widgets\/src\/lib\/hint\/hint\.ts` — changed/);
 });
 
-test('Additions appears only for changed angular reports covering subtraction', () => {
+test('Additions appears only for changed craft reports covering subtraction', () => {
   const changed = changedFile([hint]);
   for (const section of [undefined, '2']) {
-    const output = buildSkeleton({ '--target': target, '--packet': 'angular', '--section': section, '--changed': changed }, { root: fixtureRoot, packetFile }).output;
+    const output = buildSkeleton({ '--target': target, '--packet': 'craft', '--section': section, '--changed': changed }, { root: fixtureRoot, packetFile }).output;
     assert.match(output, /## Files reviewed[\s\S]*## Additions\n\n\| Addition \(`file:line`\) \| Decision \| Reason \|\n\| --- \| --- \| --- \|\n\| TODO \| TODO \| TODO \|\n\n## Findings/);
   }
-  for (const [packet, section] of [['angular', '1'], ['angular', '6'], ['correctness', undefined], ['architecture', undefined]]) {
+  for (const [packet, section] of [['craft', '1'], ['craft', '6'], ['correctness', undefined], ['architecture', undefined]]) {
     const output = buildSkeleton({ '--target': target, '--packet': packet, '--section': section, '--changed': changed }, { root: fixtureRoot, packetFile }).output;
     assert.doesNotMatch(output, /## Additions/);
   }
-  assert.doesNotMatch(skeleton('angular'), /## Additions/);
+  assert.doesNotMatch(skeleton('craft'), /## Additions/);
 });
 
 test('changed template seeds its owner and the owner’s direct references', () => {
@@ -96,7 +96,7 @@ test('resolves workspace package roots and subpath exports without expanding com
 });
 
 test('app imports stop at published component entries and expand utility entries', () => {
-  const output = buildSkeleton({ '--root': fixtureRoot, '--target': 'apps/dashboard/src/lib/panel', '--packet': 'angular', '--section': '1' }, { packetFile }).output;
+  const output = buildSkeleton({ '--root': fixtureRoot, '--target': 'apps/dashboard/src/lib/panel', '--packet': 'craft', '--section': '1' }, { packetFile }).output;
   assert.match(output, /`libs\/widgets\/src\/public_api\.ts` — contract only \(@sample\/widgets\)/);
   assert.doesNotMatch(output, /`libs\/widgets\/src\/lib\/other\/other\.ts`/);
   assert.match(output, /`libs\/tools\/src\/index\.ts` — consumed via .*panel\.ts \(@sample\/tools\)/);
@@ -115,7 +115,7 @@ test('git-backed package scan ignores nested worktree entries', () => {
 process.stdout.write('.claude/worktrees/foreign/libs/tools/package.json\\0libs/tools/package.json\\0');
 `, { mode: 0o755 });
   const source = `import { buildSkeleton } from ${JSON.stringify(path.join(directory, 'report-skeleton.mjs'))};
-process.stdout.write(buildSkeleton({ '--root': ${JSON.stringify(fixtureRoot)}, '--target': 'apps/dashboard/src/lib/panel', '--packet': 'angular', '--section': '1' }, { packetFile: ${JSON.stringify(packetFile)} }).output);
+process.stdout.write(buildSkeleton({ '--root': ${JSON.stringify(fixtureRoot)}, '--target': 'apps/dashboard/src/lib/panel', '--packet': 'craft', '--section': '1' }, { packetFile: ${JSON.stringify(packetFile)} }).output);
 `;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', source], {
     cwd: fixtureRoot,
@@ -152,18 +152,18 @@ test('stops at other catalogued components but follows _internal', () => {
   assert.match(report, /`.*helpers\/src\/lib\/internal-helper\.ts` — consumed via .*_internal\/internal\.ts/);
 });
 
-test('excludes specs except angular tests section', () => {
+test('excludes specs except craft tests section', () => {
   assert.doesNotMatch(skeleton(), /hint\.spec\.ts/);
-  const testsReport = skeleton('angular', '6');
+  const testsReport = skeleton('craft', '6');
   assert.match(testsReport, /`.*hint\/hint\.spec\.ts` — target/);
   assert.match(testsReport, /`.*hint\/spec-helper\.ts` — target/);
 });
 
-test('includes specs for an unsplit angular packet', () => {
-  const report = skeleton('angular');
+test('includes specs for an unsplit craft packet', () => {
+  const report = skeleton('craft');
   assert.match(report, /`.*hint\/hint\.spec\.ts` — target/);
   assert.match(report, /\| `craft-6\.1` \| TODO \| TODO \| TODO \|/);
-  assert.doesNotMatch(skeleton('angular', '1'), /hint\.spec\.ts/);
+  assert.doesNotMatch(skeleton('craft', '1'), /hint\.spec\.ts/);
 });
 
 test('lists unresolved first-party references and excludes npm packages', () => {
@@ -173,9 +173,9 @@ test('lists unresolved first-party references and excludes npm packages', () => 
 });
 
 test('extracts exact top-level probe ids with and without a section', () => {
-  assert.deepEqual(packetProbes('angular', '1', packetFile), ['craft-1.1', 'craft-1.3']);
-  assert.deepEqual(packetProbes('angular', undefined, packetFile), ['craft-1.1', 'craft-1.3', 'craft-2.1', 'craft-6.1', 'craft-9.9']);
-  const report = skeleton('angular', '1');
+  assert.deepEqual(packetProbes('craft', '1', packetFile), ['craft-1.1', 'craft-1.3']);
+  assert.deepEqual(packetProbes('craft', undefined, packetFile), ['craft-1.1', 'craft-1.3', 'craft-2.1', 'craft-6.1', 'craft-9.9']);
+  const report = skeleton('craft', '1');
   assert.match(report, /\| `craft-1\.1` \| TODO \| TODO \| TODO \|/);
   assert.match(report, /## Coverage: 0 of 2 probes examined/);
   assert.doesNotMatch(report, /\| `craft-2\.1` \|/);
@@ -195,17 +195,44 @@ test('architecture skeleton includes both review sections and one row per archit
 });
 
 test('skeleton includes concise report identity for a numbered section', () => {
-  const report = skeleton('angular', '1');
-  assert.match(report, /^<!-- mr-craft-report: {"packet":"angular","section":"1"} -->\n/);
+  const report = skeleton('craft', '1');
+  assert.match(report, /^<!-- mr-craft-report: {"packet":"craft","section":"1"} -->\n/);
   assert.doesNotMatch(report, /"(?:coverage|status|timestamp)"/);
 });
 
-test('real angular section 1 count matches its top-level check bullets', () => {
-  const file = path.join(directory, '../references/packets/angular.md');
+test('real craft section 1 count matches its top-level check bullets', () => {
+  const file = path.join(directory, '../references/packets/craft.md');
   const section = readFileSync(file, 'utf8').split(/^## 2\./m)[0].split(/^## 1\./m)[1];
   const grepCount = [...section.matchAll(/^- `craft-1\.[0-9]+`/gm)].length;
   assert.ok(grepCount > 0);
-  assert.equal(packetProbes('angular', '1', file).length, grepCount);
+  assert.equal(packetProbes('craft', '1', file).length, grepCount);
+});
+
+test('script file target keeps canonical packet identity and its own file scope', () => {
+  const skillRoot = path.resolve(directory, '../../../..');
+  const scriptTarget = 'personal/skills/mr-craft/scripts/report-check.mjs';
+  const { output } = buildSkeleton({ '--root': skillRoot, '--target': scriptTarget, '--packet': 'correctness', '--kind': 'script' });
+  assert.match(output, /^<!-- mr-craft-report: {"packet":"correctness"} -->/);
+  assert.match(output, /`personal\/skills\/mr-craft\/scripts\/report-check\.mjs` — target/);
+  assert.match(output, /\| `correct-8\.6` \| TODO \| TODO \| TODO \|/);
+  assert.doesNotMatch(output, /`personal\/skills\/mr-craft\/scripts\/report-check\.spec\.mjs` — target/);
+});
+
+test('script folder seeds tests only for craft test probes', () => {
+  const skillRoot = path.resolve(directory, '../../../..');
+  const options = { '--root': skillRoot, '--target': 'personal/skills/mr-craft/scripts', '--kind': 'script' };
+  const correctness = buildSkeleton({ ...options, '--packet': 'correctness' }).output;
+  const craft = buildSkeleton({ ...options, '--packet': 'craft', '--section': '6' }).output;
+  assert.doesNotMatch(correctness, /`personal\/skills\/mr-craft\/scripts\/report-check\.spec\.mjs`/);
+  assert.match(craft, /`personal\/skills\/mr-craft\/scripts\/report-check\.spec\.mjs` — target/);
+});
+
+test('legacy angular packet name has no alias', () => {
+  assert.throws(() => buildSkeleton({ '--target': target, '--packet': 'angular' }, { root: fixtureRoot }), /Packet angular was renamed to craft; use --packet craft/);
+});
+
+test('script folder without matching files fails clearly', () => {
+  assert.throws(() => buildSkeleton({ '--target': target, '--packet': 'correctness', '--kind': 'script' }, { root: fixtureRoot, packetFile }), /No files this packet reviews in libs\/widgets\/src\/lib\/hint/);
 });
 
 test('JSONC comments and trailing commas do not alter alias paths', () => {
@@ -227,9 +254,9 @@ test('CLI gives usage on help and invalid arguments', () => {
 
 test('CLI accepts --root and resolves packet names from the skill', () => {
   const script = path.join(directory, 'report-skeleton.mjs');
-  const result = spawnSync(process.execPath, [script, '--root', fixtureRoot, '--target', target, '--packet', 'angular', '--section', '1'], { cwd: directory, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [script, '--root', fixtureRoot, '--target', target, '--packet', 'craft', '--section', '1'], { cwd: directory, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^<!-- mr-craft-report: {"packet":"angular","section":"1"} -->/);
+  assert.match(result.stdout, /^<!-- mr-craft-report: {"packet":"craft","section":"1"} -->/);
   assert.match(result.stdout, /## Coverage: 0 of \d+ probes examined/);
 });
 
@@ -248,7 +275,7 @@ test('CLI accepts --changed and rejects a missing changed-file argument', () => 
 test('explicit --tsconfig overrides nearest config', () => {
   const nestedRoot = path.join(directory, 'fixtures/nested-workspace');
   const nestedTarget = 'apps/web/libs/widgets/src/lib/hint';
-  const options = parseArguments(['--root', nestedRoot, '--target', nestedTarget, '--packet', 'angular', '--section', '1', '--tsconfig', 'apps/web/tsconfig.base.json']);
+  const options = parseArguments(['--root', nestedRoot, '--target', nestedTarget, '--packet', 'craft', '--section', '1', '--tsconfig', 'apps/web/tsconfig.base.json']);
   const report = buildSkeleton(options, { packetFile }).output;
   assert.match(report, /`apps\/web\/libs\/helpers\/src\/index\.ts` — consumed via .*hint\.ts/);
 });
@@ -256,7 +283,7 @@ test('explicit --tsconfig overrides nearest config', () => {
 test('nested workspace finds its own tsconfig and custom export condition', () => {
   const root = path.join(directory, 'fixtures/nested-workspace');
   const target = 'apps/web/libs/widgets/src/lib/hint';
-  const report = buildSkeleton({ '--root': root, '--target': target, '--packet': 'angular', '--section': '1' }, { packetFile }).output;
+  const report = buildSkeleton({ '--root': root, '--target': target, '--packet': 'craft', '--section': '1' }, { packetFile }).output;
   assert.match(report, /`apps\/web\/libs\/helpers\/src\/index\.ts`/);
   assert.match(report, /`apps\/web\/libs\/widgets\/src\/public-api\.ts` — contract only \(@sample\/widgets\)/);
   assert.doesNotMatch(report, /hint\.ts -> @sample\/widgets/);
@@ -264,7 +291,7 @@ test('nested workspace finds its own tsconfig and custom export condition', () =
 
 test('accepts an explicit packet path', () => {
   const report = buildSkeleton({ '--root': fixtureRoot, '--target': target, '--packet': packetFile, '--section': '1' }).output;
-  assert.match(report, /^<!-- mr-craft-report: {"packet":"angular","section":"1"} -->/);
+  assert.match(report, /^<!-- mr-craft-report: {"packet":"craft","section":"1"} -->/);
 });
 
 test('relative tsconfig extends arrays merge aliases and preserve each baseUrl', () => {
@@ -277,7 +304,7 @@ test('relative tsconfig extends arrays merge aliases and preserve each baseUrl',
   writeFileSync(path.join(project, 'middle.json'), JSON.stringify({ extends: './base.json', compilerOptions: { paths: { '@mid': ['mid.ts'] } } }));
   writeFileSync(path.join(project, 'other.json'), JSON.stringify({ extends: './base.json', compilerOptions: { paths: { '@other': ['other.ts'], '@shared': ['overridden.ts'] } } }));
   writeFileSync(path.join(project, 'leaf.json'), JSON.stringify({ extends: ['./middle.json', './other.json'], compilerOptions: { baseUrl: './other-src', paths: { '@leaf': ['leaf.ts'] } } }));
-  const report = buildSkeleton({ '--root': project, '--target': 'src/feature', '--packet': 'angular', '--section': '1', '--tsconfig': 'leaf.json' }, { packetFile }).output;
+  const report = buildSkeleton({ '--root': project, '--target': 'src/feature', '--packet': 'craft', '--section': '1', '--tsconfig': 'leaf.json' }, { packetFile }).output;
   for (const name of ['base', 'mid', 'other', 'overridden']) assert.match(report, new RegExp(`src/${name}\\.ts`));
   assert.match(report, /other-src\/leaf\.ts/);
   assert.doesNotMatch(report, /<!-- unresolved:/);
@@ -289,5 +316,5 @@ test('tsconfig extends cycle fails with a useful error', () => {
   writeFileSync(path.join(project, 'src/entry.ts'), 'export const entry = true;\n');
   writeFileSync(path.join(project, 'one.json'), JSON.stringify({ extends: './two.json' }));
   writeFileSync(path.join(project, 'two.json'), JSON.stringify({ extends: './one.json' }));
-  assert.throws(() => buildSkeleton({ '--root': project, '--target': 'src', '--packet': 'angular', '--tsconfig': 'one.json' }, { packetFile }), /tsconfig extends cycle/);
+  assert.throws(() => buildSkeleton({ '--root': project, '--target': 'src', '--packet': 'craft', '--tsconfig': 'one.json' }, { packetFile }), /tsconfig extends cycle/);
 });

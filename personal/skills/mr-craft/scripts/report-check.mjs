@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { packetProbes } from './report-skeleton.mjs';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
-const packets = new Set(['angular', 'performance', 'correctness', 'architecture']);
+const packets = new Set(['craft', 'performance', 'correctness', 'architecture']);
 const usage = 'Usage: node <skill-dir>/scripts/report-check.mjs [--root <dir>] [--packet <name|path>] <report file> [more report files]';
 const placeholder = /(^[ \t]*TODO[ \t]*$|\|[ \t]*TODO[ \t]*\||^[ \t]*<!--[ \t]*unresolved:)/gm;
 const probeIdentifier = /`([a-z][a-z-]*-\d+\.\d+)`/g;
@@ -25,7 +25,7 @@ function reportMetadata(source) {
   catch { throw new Error('malformed report metadata JSON'); }
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)
     || !packets.has(metadata.packet)
-    || (metadata.section !== undefined && (metadata.packet !== 'angular' || !/^[1-9]\d*$/.test(metadata.section)))
+    || (metadata.section !== undefined && (metadata.packet !== 'craft' || !/^[1-9]\d*$/.test(metadata.section)))
     || Object.keys(metadata).some((key) => !['packet', 'section'].includes(key))) {
     throw new Error('invalid report metadata packet or section');
   }
@@ -103,8 +103,8 @@ function checkReport(source, expectedProbes, metadata = reportMetadata(source)) 
   for (const change of additionChanges) {
     if (!findingLocations.has(change.location)) problems.push(`line ${change.line}: Additions ${change.location} needs a matching Findings row`);
   }
-  if (metadata.packet === 'angular' && (!metadata.section || metadata.section === '2') && changedFile && !additionsLine) {
-    problems.push('missing Additions section for changed angular section 2 files');
+  if (metadata.packet === 'craft' && (!metadata.section || metadata.section === '2') && changedFile && !additionsLine) {
+    problems.push('missing Additions section for changed craft section 2 files');
   }
 
   for (const identifier of expected) if (!seen.has(identifier)) problems.push(`missing probe ${identifier}`);

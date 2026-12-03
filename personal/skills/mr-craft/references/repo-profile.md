@@ -10,14 +10,20 @@ source of each rule or command. Never guess a missing role or command.
 1. Find the worktree root with `git rev-parse --show-toplevel`. Use that root for all
    paths. A task without a worktree needs one before writing, as the host's worktree
    instructions require.
-2. Inventory Angular and TypeScript projects from `angular.json`, `project.json` and
+2. Inventory two target kinds. Find Angular and TypeScript projects from `angular.json`, `project.json` and
    `nx.json`, workspace `package.json` files, and `tsconfig*.json`. Include projects
    with Angular sources, TypeScript sources, or a TypeScript configuration. Record each
    supported project's root, project name if declared, and the file that established it.
-   Exclude generated output and dependencies. A target outside these projects is not
-   supported; ask for a valid target.
+   Also include standalone `.js`, `.mjs`, and `.cjs` files, or folders of them, outside
+   bundled app source. Exclude generated output and dependencies. A target outside both
+   kinds is unsupported; ask for a valid target. For each script target record its path,
+   Node version from `engines` or `.nvmrc` (otherwise `unknown`), and module type from
+   extension or the nearest package `type` (`.mjs` is ESM; `.cjs` is CommonJS).
+   Record type-check opt-in from `// @ts-check` or applicable `jsconfig`/`tsconfig`
+   with `checkJs`; otherwise record untyped.
 3. Find the test stack from package dependencies, project configuration, and existing
    specs. Record Karma/Jasmine, Jest, or Vitest, and Spectator or TestBed where used.
+   For scripts record `node --test`, Jest, Vitest, or `none` from actual configuration.
    Record `none` when there is no evidence. Do not assume that all projects share a stack.
 
 ## Gates
@@ -31,6 +37,7 @@ can target the affected project and changed paths or specs without running a ful
 | Tier | When | Command to record |
 | --- | --- | --- |
 | Typecheck | Build: after each writer batch | Typecheck only for each affected project. |
+| Script syntax | Build: after each writer batch | `node --check <file>` for each changed script file. |
 | Scoped tests and lint | Build: before the manual QA checkpoint; refine: after each writer batch | Tests and lint scoped to changed paths for each affected project. |
 | Retry | After a failure | Only the failing spec file, with a test filter if supported. |
 
@@ -38,6 +45,8 @@ Writers write and update unit tests. Never run a full suite unless the user asks
 Reviewers and report mode run no gates. If a scoped command is unavailable, write
 `none — ask before broader execution` for that tier. A tool named `run-gates.sh` is
 not evidence of an option it does not implement; inspect its interface first.
+For scripts, `node --check <file>` is always a scoped syntax gate. Record scoped test and
+lint commands only when discovered in the gate order above; never invent a broader command.
 
 ## Rule roles
 
@@ -81,7 +90,7 @@ Use this shape so a writer or reviewer can inspect the profile quickly:
 # Craft repository profile
 - Root: <absolute git toplevel>
 - Run directory: <absolute path>
-- Targets: <project, root, discovery source per line>
+- Targets: <kind, project or script path, root, discovery source per line; for scripts also Node version, module type, type-check opt-in>
 - Gates: typecheck <command or none>; QA <command or none>; retry <command or none>
 - Test stack: <per-project evidence>
 - Rule roles: angular <path and section or none>; scss ...; i18n ...;

@@ -1,6 +1,7 @@
 # Packet: performance
 
-Applies to Angular folders in supported Angular/TypeScript projects and reads
+Applies to Angular folders, TypeScript targets, and standalone JavaScript scripts; see
+[`../schema.md`](../schema.md) → "Script applicability". It reads
 every file in the review scope ([`../schema.md`](../schema.md) → "Review scope"), including
 stores, services, and plain `.ts` helpers. Apply the relevant data and lifetime probes
 to other TypeScript libraries and browser test projects.

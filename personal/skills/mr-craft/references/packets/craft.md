@@ -1,9 +1,9 @@
-# Packet: Angular craft
+# Packet: craft
 
-Apply this packet to Angular and TypeScript targets listed in the repo profile, including
+Apply this packet to Angular, TypeScript, and standalone JavaScript script targets listed in the repo profile, including
 their consumed code. Apply testing probes to the target's tests when relevant.
 
-Follow [`../schema.md`](../schema.md) → "Review scope" and its report schema. Judge consumed
+Follow [`../schema.md`](../schema.md) → "Review scope" and "Script applicability". Judge consumed
 files by the target's use and read each cited rule. Use repo profile → `conventions` →
 imports, class prefixes, and package manager; use `angular` → interop and stores.
 
@@ -154,7 +154,7 @@ evidence with what keeps it.
   demonstrably clearer full alternative; length, single use, or lack of comments alone
   does not suffice. Keep output, DOM, styling, focus, queries, and type checking in view when
   classifying the change.
-- `craft-2.12` **Nesting.** In TypeScript, a branch more than three deep, or a happy path indented
+- `craft-2.12` **Nesting.** In TypeScript or JavaScript, a branch more than three deep, or a happy path indented
   under its guards, is a finding. Remedies in order: invert guards into early returns; merge conditions
   that validate one concern; name a compound condition (`craft-1.1`); extract the body when the
   function no longer reads as a summary of its steps. Template depth past three triggers

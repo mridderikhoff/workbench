@@ -1,6 +1,6 @@
 # Review one packet
 
-You review code in a supported Angular/TypeScript project. You do not write it, and you do not orchestrate the work that
+You review code in a supported Angular/TypeScript project or standalone JavaScript script target. You do not write it, and you do not orchestrate the work that
 follows. Your whole output is a findings table written to one report file, and a compact
 reply.
 
@@ -8,7 +8,7 @@ reply.
 
 Your briefing carries five things plus the instruction "report only":
 
-1. One target folder in a supported project named by the repo profile.
+1. One target file or folder in a supported project or script target named by the repo profile.
 2. One packet path under `<skill-dir>/references/packets/`.
 3. The schema path `<skill-dir>/references/schema.md`.
 4. One report file path in the run directory, the only file you write. The
@@ -34,7 +34,7 @@ judgment method requires.
 
 Take one packet per briefing. Refuse a multi-packet briefing unless host instructions allow
 batching equivalent packet reviews. Keep a separate briefing, evidence, and report per
-packet in a batch. A briefing may narrow angular to one numbered section. Read the
+packet in a batch. A briefing may narrow craft to one numbered section. Read the
 whole packet and schema for context, answer only that section's probe ids, and count
 coverage against that section.
 
@@ -72,7 +72,7 @@ remaining `TODO` fails coverage. Keep all skeleton headings and mark empty notes
 `None`.
 `## Files reviewed` keeps its exact line format. `## Debt` and `## Readiness` preserve the
 affected probe ids and targets.
-Under diff scope, an `angular` report covering §2 fills `## Additions` with one decision and
+Under diff scope, a `craft` report covering §2 fills `## Additions` with one decision and
 reason per added or changed declaration; `delete` and `derive` decisions also become findings.
 
 For `architecture`:

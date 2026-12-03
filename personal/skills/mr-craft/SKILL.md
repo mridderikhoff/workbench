@@ -2,7 +2,7 @@
 name: mr-craft
 disable-model-invocation: true
 description: >
-  Builds, refines, and reports on Angular/TypeScript code in any repository against Angular
+  Builds, refines, and reports on Angular, TypeScript, and standalone JavaScript scripts against
   craft, performance, correctness, and architecture packets. A task means build, a path or PR
   means refine, and --report is read-only. A prose request to update mr-craft guidance or
   apply proposed guidance updates means guide.
@@ -26,8 +26,9 @@ rule sources, and any repo craft skill.
 ## Hard rules
 
 - Full suites run only when asked. Writers add and update tests. In build, run the repo
-  profile's scoped typecheck after each writer batch, then scoped tests and lint for changed
-  paths before the manual QA checkpoint. In refine, run scoped tests and lint for changed
+  profile's scoped typecheck, or `node --check` for a script target, after each writer
+  batch, then scoped tests and lint for changed paths before the manual QA checkpoint.
+  In refine, run scoped tests and lint for changed
   paths after each writer batch. After a failure, rerun only failing specs. When
   no scoped command exists, record that and ask before running anything broader. Reviewers
   and report mode run no code gates. Report validation follows
@@ -57,7 +58,7 @@ Route requests in order. Any mention of mr-craft with a target calls for indepen
 reviewers; an inline pass is not an mr-craft run. Explicit build, refine, `--report`, and
 guidance-change modes follow the table; guide mode needs no flag. With no mode named, a
 question or analysis about a target uses report mode. Follow [report.md](references/verbs/report.md)
-step 2 for default packets; simplification or subtraction uses `angular correctness performance`.
+step 2 for default packets; simplification or subtraction uses `craft correctness performance`.
 With no mode named, an action on a target uses refine. "Run mr-craft on X", "do a mr-craft pass on
 Y", and "mr-craft this branch" are action examples; "skip architecture" and "checklists only"
 are examples of exclusions under [refine.md](references/verbs/refine.md).
@@ -72,18 +73,20 @@ Review exactly `headRefOid` and confirm the review tree's HEAD matches before sp
 Refine requires a clean worktree on the PR branch at that commit. For a fork or competing
 dirty checkout, ask. Report mode may use a detached worktree. Map changed `.ts`, `.html`,
 `.css`, and `.scss` files in supported projects to their nearest component or feature folder.
+Map changed standalone `.js`, `.mjs`, and `.cjs` files to their own script target, or their
+folder when several share one. Exclude generated output, dependencies, and bundled app source.
 Each folder has its own packet plan; architecture is unsharded per folder. A PR run shares
 one directory named `pr-<number>` and prefixes reports with `<folder-slug>--`.
-If the PR has no changed Angular/TypeScript source files in supported projects, report that
+If the PR has neither supported Angular/TypeScript source changes nor script changes, report that
 and stop. A mixed report keeps every selected packet's findings; architecture stays separate.
 
 ## Packets
 
 | Packet | Judges | Applies to | Read before writing | Reference |
 | --- | --- | --- | --- | --- |
-| `angular` | Names, subtraction, Angular/TypeScript, CSS, comments, tests | Supported Angular/TS targets | §1–3 on any change; §6 when tests or runtime ownership change | [angular.md](references/packets/angular.md) |
-| `performance` | Data work, reactivity, lifecycle, rendering, loading, network | Supported Angular/TS targets | §1–3 on any change | [performance.md](references/packets/performance.md) |
-| `correctness` | Inputs, failures, state, values, API use | Supported Angular/TS targets | §1–3 on any change | [correctness.md](references/packets/correctness.md) |
+| `craft` | How the code reads: names, subtraction, comments, tests, CSS shape, Angular/TypeScript practice | Angular/TS and script targets; see [script applicability](references/schema.md#script-applicability) | Angular/TS: §1–3 and relevant §6; scripts: §1, relevant §2, §5–6 | [craft.md](references/packets/craft.md) |
+| `performance` | Data work, reactivity, lifecycle, rendering, loading, network | Angular/TS and script targets; see [script applicability](references/schema.md#script-applicability) | Angular/TS: §1–3; scripts: §1 and §5 | [performance.md](references/packets/performance.md) |
+| `correctness` | Inputs, failures, state, values, API use, scripts | Angular/TS and script targets; see [script applicability](references/schema.md#script-applicability) | Angular/TS: §1–3; scripts: §1–4 and §8 | [correctness.md](references/packets/correctness.md) |
 | `architecture` | Abstractions, boundaries, contracts, change path | Targets with relevant design choices | Whole packet when ownership, public type, abstraction, capability, styling API, or responsive contract changes | [architecture.md](references/packets/architecture.md) |
 
 A build writer reads the routed sections before writing, checks changed files against them
@@ -100,8 +103,9 @@ is not an independent review. Refine writers apply only handed rows and end with
 - When delegating a whole pass, forward its literal invocation (`/mr-craft <target>` in Claude
   Code, `$mr-craft <target>` in Codex) because automatic invocation is disabled.
 - Before each spawn, run `node <skill-dir>/scripts/report-skeleton.mjs --root <repo root>
-  --target <folder> --packet <packet-path> [--section <n>] [--changed <run directory>/changed.txt]
+  --target <folder or script file> --packet <packet-path> [--kind script] [--section <n>] [--changed <run directory>/changed.txt]
   --out <report file>`. Pass `--changed` under diff scope.
+  A single script file selects script mode automatically; a script folder needs `--kind script`.
 - Brief with absolute worktree root, target, one packet path, schema path, repo profile path,
   report path, recorded scope, and `report only`. Forward existing evidence and, for
   architecture, supplied rationale and design goals.

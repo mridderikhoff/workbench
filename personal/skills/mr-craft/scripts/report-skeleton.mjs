@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const prefixes = {
-  angular: 'craft', performance: 'perf', correctness: 'correct', architecture: 'architecture',
+  craft: 'craft', performance: 'perf', correctness: 'correct', architecture: 'architecture',
 };
-const usage = 'Usage: node <skill-dir>/scripts/report-skeleton.mjs [--root <dir>] [--tsconfig <file>] --target <folder> --packet <name|path> [--section <n>] [--changed <file>] [--out <file>]';
+const usage = 'Usage: node <skill-dir>/scripts/report-skeleton.mjs [--root <dir>] [--tsconfig <file>] --target <folder|script> --packet <name|path> [--kind script] [--section <n>] [--changed <file>] [--out <file>]';
 
 function defaultRoot() {
   try { return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
@@ -21,6 +21,7 @@ function packetFile(value) {
 }
 
 function packetName(value) {
+  if (value === 'angular') fail('Packet angular was renamed to craft; use --packet craft.');
   if (Object.hasOwn(prefixes, value)) return value;
   const basename = path.basename(value, '.md');
   if (Object.hasOwn(prefixes, basename)) return basename;
@@ -39,11 +40,12 @@ function parseArguments(argumentsList) {
   for (let index = 0; index < argumentsList.length; index += 2) {
     const key = argumentsList[index];
     const value = argumentsList[index + 1];
-    if (!['--root', '--tsconfig', '--target', '--packet', '--section', '--changed', '--out'].includes(key) || !value || value.startsWith('--')) fail(`Invalid argument: ${key ?? '(missing)'}`);
+    if (!['--root', '--tsconfig', '--target', '--packet', '--kind', '--section', '--changed', '--out'].includes(key) || !value || value.startsWith('--')) fail(`Invalid argument: ${key ?? '(missing)'}`);
     if (options[key]) fail(`Repeated argument: ${key}`);
     options[key] = value;
   }
   if (!options['--target'] || !options['--packet']) fail('--target and --packet are required.');
+  if (options['--kind'] && options['--kind'] !== 'script') fail('--kind requires script.');
   if (options['--section'] && !/^[1-9]\d*$/.test(options['--section'])) fail('--section requires a positive integer.');
   return options;
 }
@@ -96,6 +98,7 @@ function references(file) {
     for (const match of source.matchAll(expression)) found.push({ specifier: match[1], offset: match.index });
   };
   if (/\.(?:[cm]?js|tsx?|jsx?)$/.test(file)) {
+    collect(/\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g);
     collect(/\b(?:import|export)\s+[^;]*?\s+from\s*['"]([^'"]+)['"]/g);
     collect(/\bimport\s*['"]([^'"]+)['"]/g);
     collect(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g);
@@ -113,7 +116,7 @@ function references(file) {
 }
 
 function resolveFile(base, stylesheet) {
-  const endings = ['', '.ts', '.tsx', '.js', '.mjs', '.html', '.scss', '.sass', '.css', '.json', '/index.ts', '/index.js'];
+  const endings = ['', '.ts', '.tsx', '.js', '.mjs', '.cjs', '.html', '.scss', '.sass', '.css', '.json', '/index.ts', '/index.js', '/index.mjs', '/index.cjs'];
   const candidates = endings.map((ending) => `${base}${ending}`);
   if (/\.(?:[cm]?js|jsx)$/.test(base)) {
     const sourceBase = base.replace(/\.(?:[cm]?js|jsx)$/, '');
@@ -257,19 +260,21 @@ function buildSkeleton(options, context = {}) {
   const root = path.resolve(context.root ?? options['--root'] ?? defaultRoot());
   const targetArgument = options['--target'];
   const target = path.resolve(root, targetArgument);
-  if (!isInside(root, target) || !existsSync(target) || !statSync(target).isDirectory()) fail('--target must be an existing folder inside --root.');
+  if (!isInside(root, target) || !existsSync(target) || (!statSync(target).isDirectory() && !/\.[cm]?js$/.test(target))) fail('--target must be an existing folder or JavaScript script inside --root.');
+  const script = options['--kind'] === 'script' || statSync(target).isFile();
+  if (script && statSync(target).isFile() && !/\.[cm]?js$/.test(target)) fail('A script target must be a .js, .mjs, or .cjs file.');
   const packet = options['--packet'];
   const section = options['--section'];
   const name = packetName(packet);
   if (!name) fail(`Unknown packet: ${packet}`);
-  if (section && name !== 'angular') fail('--section requires angular.');
-  const includeSpecs = name === 'angular' && (!section || section === '6');
+  if (section && name !== 'craft') fail('--section requires craft.');
+  const includeSpecs = name === 'craft' && (!section || section === '6');
   const changed = options['--changed']
     ? new Set(readFileSync(options['--changed'], 'utf8').split(/\r?\n/)
       .map((file) => path.posix.normalize(file.trim().replaceAll('\\', '/').replace(/^(?:\.\/)+/, '')))
       .filter((file) => file !== '.'))
     : null;
-  const tsconfig = context.tsconfig ?? (options['--tsconfig'] ? path.resolve(root, options['--tsconfig']) : nearestTsconfig(root, target));
+  const tsconfig = context.tsconfig ?? (options['--tsconfig'] ? path.resolve(root, options['--tsconfig']) : nearestTsconfig(root, statSync(target).isFile() ? path.dirname(target) : target));
   const paths = tsconfig ? readTsconfig(tsconfig).paths : {};
   const packages = workspacePackages(root);
   const probes = packetProbes(packet, section, context.packetFile ?? packetFile(packet));
@@ -281,7 +286,7 @@ function buildSkeleton(options, context = {}) {
   const targetComponent = isInside(components, target) ? path.relative(components, target).split(path.sep)[0] : null;
 
   function enqueue(file, reason, packageContractOnly = false) {
-    if (!isInside(root, file) || (!includeSpecs && file.endsWith('.spec.ts'))) return;
+    if (!isInside(root, file) || (!includeSpecs && /\.(?:spec|test)\.(?:ts|[cm]?js)$/.test(file))) return;
     if (reviewed.has(file)) {
       if (changed?.has(relativePath(root, file)) && !reviewed.get(file).startsWith('contract only')) reviewed.set(file, 'changed');
       return;
@@ -293,12 +298,14 @@ function buildSkeleton(options, context = {}) {
     if (!contractOnly) queue.push(file);
   }
 
-  const targetFiles = listFiles(target);
+  const targetFiles = (statSync(target).isFile() ? [target] : listFiles(target))
+    .filter((file) => !script || (/\.[cm]?js$/.test(file) && (includeSpecs || !/\.(?:spec|test)\.[cm]?js$/.test(file))));
   for (const file of targetFiles) {
     if (!changed || changed.has(relativePath(root, file))) enqueue(file, changed ? 'changed' : 'target');
   }
   if (changed && queue.length === 0) throw new Error(`No changed files this packet reviews in ${relativePath(root, target)}.`);
-  if (changed) {
+  if (queue.length === 0) fail(`No files this packet reviews in ${relativePath(root, target)}.`);
+  if (changed && !script) {
     for (const file of targetFiles.filter((candidate) => /\.(?:[cm]?ts|tsx)$/.test(candidate) && !candidate.endsWith('.spec.ts'))) {
       for (const specifier of references(file)) {
         const ownerOf = resolveReference(root, file, specifier, paths, packages).file;
@@ -330,7 +337,7 @@ function buildSkeleton(options, context = {}) {
   for (const [file, reason] of [...reviewed].sort(([first], [second]) => relativePath(root, first).localeCompare(relativePath(root, second)))) {
     lines.push(`- \`${relativePath(root, file)}\` — ${reason}`);
   }
-  if (changed && name === 'angular' && (!section || section === '2')) {
+  if (changed && name === 'craft' && (!section || section === '2')) {
     lines.push('', '## Additions', '', '| Addition (`file:line`) | Decision | Reason |', '| --- | --- | --- |', '| TODO | TODO | TODO |');
   }
   if (name === 'architecture') {

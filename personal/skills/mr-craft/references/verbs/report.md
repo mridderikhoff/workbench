@@ -10,19 +10,25 @@ hard rules.
    `<run directory>/repo-profile.md` before briefing any reviewer. Use it in the
    remaining steps.
 1. **Resolve the target.** A PR resolves under [SKILL.md](../../SKILL.md) → PR targets.
-   Confirm the folder exists and is supported by the repo profile. A missing path requires
+   Confirm the file or folder exists and is supported by the repo profile. A missing path requires
    clarification. For PRs, record `baseRefOid` and `headRefOid`; for branches, record the
    supplied base or merge base and initial head. Use `git diff --name-status --find-renames
    <base>...<head>` limited to supported projects. Keep old rename paths and map changed
-   `.ts`, `.html`, `.css`, `.scss`, and `.sass` files by feature folder. Give every reviewer the same
+   `.ts`, `.html`, `.css`, `.scss`, and `.sass` files by feature folder. Map standalone
+   `.js`, `.mjs`, and `.cjs` scripts to their own file, or their folder when several share one.
+   Give every reviewer the same
    scope. Write `<run directory>/changed.txt` once with one repo-relative new path per line
    from that diff (including renamed files' new paths; omit deleted files). Use it for every
    diff-scoped skeleton. A bare path has whole-target scope. A named component resolves to an exact folder
-   name among supported targets; ask if several match. If a PR has no changed source files
-   in supported projects, report that and stop before assigning packets.
-2. **Pick the packets.** The user's list wins. Otherwise use `angular`, `performance`,
-   and `correctness` for Angular/TS work. Add `architecture` for a single component or
-   directive family. Use only `architecture` for `--report architecture`. For a wider
+   name among supported targets; ask if several match. If a PR has neither supported Angular/TypeScript source changes nor script changes, report that and stop before assigning packets.
+2. **Pick the packets.** The user's list wins. Otherwise use `craft`, `performance`,
+   and `correctness` for Angular/TS or script work. Use the script applicability table in
+   [`schema.md`](../schema.md#script-applicability). Add `architecture` for a single component,
+   directive family, or script with relevant design choices. Pass `--kind script` to every
+   script packet's skeleton command. A script
+   folder skeleton includes only `.js`, `.mjs`, and `.cjs` files as target seeds. For a
+   single script file, the skeleton accepts that file directly. Use only `architecture`
+   for `--report architecture`. For a wider
    target, include architecture when an abstraction or boundary is in scope. Published
    component contracts are handed to the repo craft skill named in the profile. A mixed
    report retains every selected packet's findings; never fold architecture into another
@@ -40,14 +46,16 @@ hard rules.
    to `architecture`, writing `architecture.md` for a path target. Architecture may inspect
    bounded related code to assess design across abstractions.
    A small target is one component or directive family folder with at most 8 non-spec source
-   files (`.ts`, `.html`, `.scss`), counting only changed files under diff scope; it gets one
-   [`angular`](../packets/angular.md) reviewer for the whole packet, writing
-   `angular.md`. For a larger or sharded target,
-   [`angular`](../packets/angular.md) is split by its numbered top-level
+   files (`.ts`, `.html`, `.scss`), or one script file or a script folder with at most 8
+   non-spec `.js`, `.mjs`, and `.cjs` files. Count only changed files under diff scope.
+   It gets one
+   [`craft`](../packets/craft.md) reviewer for the whole packet, writing
+   `craft.md`. For a larger or sharded target,
+   [`craft`](../packets/craft.md) is split by its numbered top-level
    sections: one reviewer per `## <n>.` section (names, subtraction, CSS, comments, tests, other
    material concern; skip a section the packet marks as owned by another packet), each briefed
    with that section heading, answering only that section's probes, and writing
-   `angular-<n>.md` (`angular-<n>-<child>.md` when also sharded by child). On a larger
+   `craft-<n>.md` (`craft-<n>-<child>.md` when also sharded by child). On a larger
    target, one reviewer answering every craft section in one pass spreads its attention too thin
    to find subtraction and naming defects reliably.
    For a PR, prefix report filenames with `<folder-slug>--`, including section or child
@@ -55,8 +63,8 @@ hard rules.
    generate its report file with the skeleton command in
    [`SKILL.md`](../../SKILL.md) → Spawning the reviewer. Pass
    `--changed <run directory>/changed.txt` for a branch or PR. Under diff scope, skip a
-   packet or angular section whose skeleton would have no reviewed files. A spec-only change
-   goes to `angular` §6 or an unsplit `angular` reviewer. Record each skip in the hand-off.
+   packet or craft section whose skeleton would have no reviewed files. A spec-only change
+   goes to `craft` §6 or an unsplit `craft` reviewer. Record each skip in the hand-off.
 
    Use the host's supported delegation tools and concurrency limit. Batch only as the
    hard rules allow, keeping one report per packet and scope. Associate each planned
@@ -112,7 +120,7 @@ hard rules.
    concerns enter the decision list. Architecture rows stay separate. Retain each concern's
    class independently of the row's summary class. See [refine.md](refine.md) step 4 for
    applying findings. Merge repeated readiness items by act and list every affected target. A cross-packet reference inside a packet
-   (for example "see `angular` § 6") is addressed to the orchestrator, which checks that the
+   (for example "see `craft` § 6") is addressed to the orchestrator, which checks that the
    referenced packet's table covers the row; a single-packet reviewer never resolves one.
 5. **Report.** Return the following in the conversation. A PR description update requires
    a separate request.
