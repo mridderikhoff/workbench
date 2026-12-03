@@ -61,7 +61,7 @@ setup documentation are for everyone. The author's prompts, skills, hooks and pr
   Each unit is independent: stopping or restarting one does not stop the others, and the manager only
   orders them (it does not start or restart dependents for you). A target groups them for start-up. A unit showing `UnitFileState=disabled` is normal.
 - **One set of frontends per task.** `wt serve <branch>` runs that task's frontends from its own worktree,
-  as units named `cl-strategy-serve-<slot>-<app>.service`, against the shared backend. `ds-demo` needs no backend.
+  as units named `cl-strategy-serve-<slot>-<app>.service`, against the shared backend. `cui-docs` needs no backend.
 - **Logs are journals, not terminals.** Services are not tied to a terminal. Agents read output with
   `~/.claude/bin/wt backend logs <service> -n 80` and `~/.claude/bin/wt logs <branch> [app] -n 80`; the
   page is a view over the same logs. The Keycloak unit's journal is its *launcher's* log; the container's
@@ -69,14 +69,14 @@ setup documentation are for everyone. The author's prompts, skills, hooks and pr
 - **Settings.** `~/.config/overseer/runtime.env` (or `OVERSEER_CONFIG_FILE`) holds `WT_MAIN_CHECKOUT`,
   `QA_TREE`, `WT_QA_TREE`, `WT_TENANT`, `WT_APPS` and `KC_LIB`. The tools and generated units load it themselves;
   variables already set in the environment win. Paths may contain spaces if quoted. `WT_APPS` lists the apps this
-  machine manages, space-separated, in display order (default `ri ds-demo`; valid names are `ri`, `ds-demo` and
+  machine manages, space-separated, in display order (default `ri cui-docs`; valid names are `ri`, `cui-docs` and
   `strategy`): Overseer offers start keys only for these and refuses to start any other app.
 - **Ports.** The QA tree has a port offset `o` (currently `1`). The backend uses `8000+10o`, LangGraph
   `2024+10o`, Functions `7071+10o`; Keycloak (`8080`) and Azurite (`10000`–`10002`) are fixed and shared.
 - **Task slots.** Frontend slots are numbered `2`–`9`; allocation always starts at `2`. Slot `1` is not a
   task slot. If your QA offset is inside `2`–`9`, that slot is skipped too. RI and Strategy frontends only
-  run in slots `2`–`5`; `ds-demo` can use any slot. Ports per slot `s`: Strategy `5173+10s`, RI `5174+10s`,
-  ds-demo `5175+10s`.
+  run in slots `2`–`5`; `cui-docs` can use any slot. Ports per slot `s`: Strategy `5173+10s`, RI `5174+10s`,
+  CUI docs `5175+10s`.
 - **Sign-in addresses.** Chrome resolves any `*.localhost` name to the loopback address, so a task can be
   opened as `http://<branch-name>.localhost:<port>/…`. This works for RI and Strategy only after
   `wt serve` registered that exact address as a Keycloak redirect. Otherwise `wt serve` prints
@@ -92,7 +92,7 @@ the `overseer` skill covers repair. Do not hand these commands to the person.
 
 ```bash
 ~/.claude/bin/wt new <branch>                  # worktree for a task
-~/.claude/bin/wt serve <branch> [ds-demo|ri|strategy]   # its frontends (default ds-demo ri)
+~/.claude/bin/wt serve <branch> [cui-docs|ri|strategy]   # its frontends (default cui-docs ri)
 ~/.claude/bin/wt serve --stop <branch> [<branch>...]  # stop several slots in one call
 ~/.claude/bin/wt serve --stop-stale [--dry-run] [--repo <name>]  # stop settled T3 slots, optionally in one repo
 ~/.claude/bin/wt logs <branch> [app] -n 80

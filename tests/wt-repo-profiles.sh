@@ -69,6 +69,10 @@ case "$*" in
   *show*) printf 'LoadState=not-found\nActiveState=inactive\n' ;;
 esac
 STUB
+cat >"$S/bin/journalctl" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@"
+STUB
 cat >"$S/bin/qa-stack" <<'STUB'
 #!/usr/bin/env bash
 case "${1:-}" in
@@ -259,15 +263,17 @@ PY
 
 # The built-in profile keeps its apps/ui dependency location and unit bytes.
 strategy_tree="$S/cl-strategy/.claude/worktrees/strategy-feature"
-(cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature ds-demo >"$S/out") || fail 'built-in serve failed'
+(cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature cui-docs >"$S/out") || fail 'built-in serve failed'
 grep -Fq "install frontend dependencies in $strategy_tree/apps/ui" "$S/out" || fail 'built-in serve checked the wrong node_modules'
-unit="$S/units/cl-strategy-serve-6-ds-demo.service"
+unit="$S/units/cl-strategy-serve-6-cui-docs.service"
 record="$S/state/wt-serve/slot-6"
 [ -f "$unit" ] || fail 'built-in unit missing'
+grep -Fqx 'apps=cui-docs' "$record" || fail 'built-in slot app name was not stored'
+grep -Fqx 'units=cui-docs' "$record" || fail 'built-in slot unit name was not stored'
 unit_env_path="$HOME/.local/share/fnm/aliases/default/bin:$HOME/.local/bin:$HOME/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin"
 cat >"$S/expected-builtin.service" <<EOF_UNIT
 [Unit]
-Description=cl-strategy task frontend 6 ds-demo
+Description=cl-strategy task frontend 6 cui-docs
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
@@ -279,7 +285,7 @@ Environment="OVERSEER_CONFIG_FILE=$OVERSEER_CONFIG_FILE"
 Environment="PATH=$unit_env_path"
 Environment="PNPM_HOME=$HOME/.local/share/pnpm"
 Environment=NX_DAEMON=false
-ExecStart=/usr/bin/env bash -lc 'cd $strategy_tree/apps/ui && pnpm exec nx serve ds-demo --port 5235'
+ExecStart=/usr/bin/env bash -lc 'cd $strategy_tree/apps/ui && pnpm exec nx serve cui-docs --port 5235'
 Restart=on-failure
 RestartSec=5
 KillMode=control-group
@@ -293,11 +299,11 @@ cmp -s "$S/expected-builtin.service" "$unit" || {
   fail 'built-in unit changed'
 }
 cp "$unit" "$S/unit-without-profile.service"
-(cd "$S/home" && WT_DRY_RUN=0 "$ROOT/bin/wt" serve strategy-feature ds-demo >"$S/out") || fail 'built-in serve dependency install failed'
+(cd "$S/home" && WT_DRY_RUN=0 "$ROOT/bin/wt" serve strategy-feature cui-docs >"$S/out") || fail 'built-in serve dependency install failed'
 [ "$(tail -n 1 "$S/pnpm-cwds")" = "$strategy_tree/apps/ui" ] || fail 'built-in serve installed the wrong workspace'
 [ "$(wc -l <"$S/pnpm-cwds")" = 2 ] || fail 'built-in serve installed extra workspaces'
 rmdir "$strategy_tree/apps/ui/node_modules"
-(cd "$S/home" && "$ROOT/bin/wt" serve --stop strategy-feature >"$S/out") || fail 'built-in demo stop failed'
+(cd "$S/home" && "$ROOT/bin/wt" serve --stop strategy-feature >"$S/out") || fail 'built-in CUI docs stop failed'
 (cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature ri strategy >"$S/out") || fail 'built-in backend apps failed'
 for app in ri strategy; do
   case "$app" in ri) port=5194 ;; strategy) port=5193 ;; esac
@@ -348,9 +354,9 @@ for app in ri strategy; do
   cmp -s "$S/expected-$app.service" "$S/units/cl-strategy-serve-2-$app.service" || fail "$app profile changed unit bytes"
 done
 (cd "$S/home" && "$ROOT/bin/wt" serve --stop strategy-feature >"$S/out") || fail 'file-backed backend apps stop failed'
-(cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature ds-demo >"$S/out") || fail 'file-backed strategy serve failed'
+(cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature cui-docs >"$S/out") || fail 'file-backed strategy serve failed'
 cmp -s "$S/unit-without-profile.service" "$unit" || fail 'cl-strategy file changed unit bytes'
-(cd "$S/home" && WT_DRY_RUN=0 "$ROOT/bin/wt" serve strategy-feature ds-demo >"$S/out") || fail 'built-in serve dependency install failed'
+(cd "$S/home" && WT_DRY_RUN=0 "$ROOT/bin/wt" serve strategy-feature cui-docs >"$S/out") || fail 'built-in serve dependency install failed'
 [ "$(tail -n 1 "$S/pnpm-cwds")" = "$strategy_tree/apps/ui" ] || fail 'built-in serve installed the wrong workspace'
 [ "$(wc -l <"$S/pnpm-cwds")" = 3 ] || fail 'file-backed serve installed extra workspaces'
 (cd "$S/home" && "$ROOT/bin/wt" deps strategy-feature >"$S/out") || fail 'built-in deps failed'
@@ -364,12 +370,46 @@ python3 - "$S/status.json" <<'PY' || fail 'legacy slot record not loaded'
 import json, sys
 data = json.load(open(sys.argv[1], encoding='utf-8'))
 slot = next(item for item in data['slots'] if item['branch'] == 'strategy-feature')
-assert slot['repo'] == 'cl-strategy' and slot['apps'][0]['app'] == 'ds-demo'
+assert slot['repo'] == 'cl-strategy' and slot['apps'][0]['app'] == 'cui-docs'
 assert not slot.get('error'), slot.get('error')
 PY
 (cd "$S/home" && "$ROOT/bin/wt" serve --stop strategy-feature >"$S/out") || fail 'legacy slot stop failed'
 [ ! -e "$record" ] || fail 'legacy slot stop kept record'
 [ ! -e "$unit" ] || fail 'legacy slot stop kept unit'
+
+# The legacy CLI alias starts the canonical app.
+(cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature ds-demo >"$S/out" 2>"$S/warning") || fail 'legacy app alias was refused'
+[ "$(grep -Fc 'ds-demo' "$S/warning")" = 1 ] || fail 'legacy app alias did not emit one notice'
+grep -Fq 'cui-docs' "$S/warning" || fail 'legacy app notice omitted the replacement'
+grep -Fqx 'apps=cui-docs' "$record" || fail 'legacy app alias did not store the canonical app once'
+grep -Fqx 'units=cui-docs' "$record" || fail 'legacy app alias did not store the canonical unit once'
+cmp -s "$S/unit-without-profile.service" "$unit" || fail 'legacy app alias changed the canonical unit'
+legacy_unit="$S/units/cl-strategy-serve-6-ds-demo.service"
+[ ! -e "$legacy_unit" ] || fail 'legacy app alias created a legacy unit'
+(cd "$S/home" && "$ROOT/bin/wt" logs strategy-feature ds-demo >"$S/out" 2>"$S/warning") || fail 'legacy logs alias was refused'
+grep -Fqx 'cl-strategy-serve-6-cui-docs.service' "$S/out" || fail 'legacy logs alias missed the canonical unit'
+
+# A legacy slot still reads, logs and stops its physical unit.
+mv "$unit" "$legacy_unit"
+sed -i '/^apps=/s/cui-docs/ds-demo/; /^units=/s/cui-docs/ds-demo/' "$record"
+(cd "$S/home" && "$ROOT/bin/wt" status --json >"$S/status.json") || fail 'legacy app status failed'
+python3 - "$S/status.json" <<'PY' || fail 'legacy app status did not report CUI docs'
+import json, sys
+data = json.load(open(sys.argv[1], encoding='utf-8'))
+slot = next(item for item in data['slots'] if item['branch'] == 'strategy-feature')
+app, = slot['apps']
+assert app['app'] == 'cui-docs' and app['label'] == 'CUI docs'
+assert app['port'] == 5235 and app['url'] == 'http://strategy-feature.localhost:5235/'
+assert not slot.get('error'), slot.get('error')
+PY
+(cd "$S/home" && "$ROOT/bin/wt" logs strategy-feature cui-docs >"$S/out") || fail 'canonical logs failed for a legacy unit'
+grep -Fqx 'cl-strategy-serve-6-ds-demo.service' "$S/out" || fail 'canonical logs missed the legacy unit'
+(cd "$S/home" && "$ROOT/bin/wt" serve --stop strategy-feature >"$S/out") || fail 'legacy app dry-run stop failed'
+grep -Fq "dry-run    rm -f -- $legacy_unit" "$S/out" || fail 'legacy app dry-run stop did not show unit cleanup'
+[ -e "$legacy_unit" ] && [ -e "$record" ] || fail 'legacy app dry-run stop removed the unit or record'
+(cd "$S/home" && WT_DRY_RUN=0 "$ROOT/bin/wt" serve --stop strategy-feature >"$S/out") || fail 'legacy app stop failed'
+[ ! -e "$record" ] || fail 'legacy app stop kept record'
+[ ! -e "$legacy_unit" ] || fail 'legacy app stop kept unit'
 
 # A customised cl-strategy file uses its own command, cwd and deps.
 cp "$S/profiles/cl-strategy.json" "$S/strategy-profile.json"
@@ -379,15 +419,15 @@ import json, sys
 path = sys.argv[1]
 data = json.load(open(path))
 data['deps'] = ['custom']
-data['apps']['ds-demo']['cwd'] = 'custom'
-data['apps']['ds-demo']['command'] = 'echo custom-{offset}-{tenant} --port {port}'
+data['apps']['cui-docs']['cwd'] = 'custom'
+data['apps']['cui-docs']['command'] = 'echo custom-{offset}-{tenant} --port {port}'
 with open(path, 'w') as stream: json.dump(data, stream)
 PY
 (cd "$S/home" && "$ROOT/bin/wt" deps strategy-feature >"$S/out") || fail 'custom strategy deps failed'
 [ "$(tail -n 1 "$S/pnpm-cwds")" = "$strategy_tree/custom" ] || fail 'custom strategy deps were ignored'
-(cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature ds-demo >"$S/out") || fail 'custom strategy serve failed'
-grep -Fqx "WorkingDirectory=$strategy_tree/custom" "$S/units/cl-strategy-serve-6-ds-demo.service" || fail 'custom strategy cwd was ignored'
-grep -Fq 'echo custom-1-mridderikhoff --port 5235' "$S/units/cl-strategy-serve-6-ds-demo.service" || fail 'custom strategy command tokens were ignored'
+(cd "$S/home" && "$ROOT/bin/wt" serve strategy-feature cui-docs >"$S/out") || fail 'custom strategy serve failed'
+grep -Fqx "WorkingDirectory=$strategy_tree/custom" "$S/units/cl-strategy-serve-6-cui-docs.service" || fail 'custom strategy cwd was ignored'
+grep -Fq 'echo custom-1-mridderikhoff --port 5235' "$S/units/cl-strategy-serve-6-cui-docs.service" || fail 'custom strategy command tokens were ignored'
 (cd "$S/home" && "$ROOT/bin/wt" serve --stop strategy-feature >"$S/out") || fail 'custom strategy stop failed'
 cp "$S/strategy-profile.json" "$S/profiles/cl-strategy.json"
 
@@ -431,7 +471,7 @@ cp "$S/docs-profile.json" "$S/profiles/cl-system.json"
 git -C "$S/cl-strategy" worktree add -q -b docs-feature "$S/cl-strategy/.claude/worktrees/docs-feature" develop
 strategy_docs_tree="$S/cl-strategy/.claude/worktrees/docs-feature"
 (cd "$S/cl-system" && "$ROOT/bin/wt" serve docs-feature system-docs >"$S/out") || fail 'duplicate profile serve failed'
-(cd "$S/cl-strategy" && "$ROOT/bin/wt" serve docs-feature ds-demo >"$S/out") || fail 'duplicate built-in serve failed'
+(cd "$S/cl-strategy" && "$ROOT/bin/wt" serve docs-feature cui-docs >"$S/out") || fail 'duplicate built-in serve failed'
 [ -f "$S/state/wt-serve/slot-6" ] && [ -f "$S/state/wt-serve/slot-7" ] || fail 'duplicate branches did not get separate slots'
 printf '{invalid json\n' >"$S/profiles/invalid.json"
 (cd "$S/home" && "$ROOT/bin/wt" status --json >"$S/status.json" 2>"$S/warning") || fail 'status with invalid profile failed'

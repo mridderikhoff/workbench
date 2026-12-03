@@ -13,6 +13,28 @@ check_log() {
 status_branch() {
   "$ROOT/bin/wt" status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["backend"]["branch"])'
 }
+
+# Reconcile restarts only the affected frontends for CUI source changes.
+python3 - "$ROOT/bin/wt-qa-runtime.py" <<'PY' || fail 'CUI change detection planned the wrong restarts'
+import importlib.util
+import sys
+
+spec = importlib.util.spec_from_file_location("wt_qa_runtime", sys.argv[1])
+runtime = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = runtime
+spec.loader.exec_module(runtime)
+
+for path, expected in [
+    ("apps/ui/apps/cui-docs/src/main.ts", ("cui-docs",)),
+    ("apps/ui/libs/cui/src/lib/button.ts", ("cui-docs", "frontend-ri")),
+    # Legacy paths should not trigger frontend restarts.
+    ("apps/ui/apps/ds-demo/src/main.ts", ()),
+    ("apps/ui/libs/ds/src/lib/button.ts", ()),
+]:
+    plan = runtime.plan_changes([path])
+    assert plan.ui_changed == expected and plan.restart == (), (path, plan)
+PY
+
 mkdir -p "$S/state" "$S/main" "$S/qa" "$S/bin"
 git init -q --bare "$S/origin.git"
 git init -q -b develop "$S/main"

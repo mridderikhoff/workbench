@@ -6,9 +6,9 @@
   "nodeModules": "apps/ui",
   "backend": true,
   "nxSharedCache": true,
-  "defaultApps": ["ds-demo", "ri"],
+  "defaultApps": ["cui-docs", "ri"],
   "apps": {
-    "ds-demo": {"label": "DS demo", "portBase": 5175, "cwd": "apps/ui", "command": "pnpm exec nx serve ds-demo --port {port}", "urlPath": "/", "backend": false},
+    "cui-docs": {"label": "CUI docs", "portBase": 5175, "cwd": "apps/ui", "command": "pnpm exec nx serve cui-docs --port {port}", "urlPath": "/", "backend": false},
     "ri": {"label": "RI", "portBase": 5174, "cwd": "apps/ui", "command": "CI=true PORT_OFFSET={offset} pnpm exec nx serve ri --port {port}", "urlPath": "/{tenant}/ri/", "backend": true},
     "strategy": {"label": "Strategy", "portBase": 5173, "cwd": "apps/ui", "command": "CI=true PORT_OFFSET={offset} pnpm exec nx serve strategy --port {port}", "urlPath": "/{tenant}", "backend": true}
   }

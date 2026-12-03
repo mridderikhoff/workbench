@@ -377,4 +377,16 @@ import json,sys
 d=json.load(open(sys.argv[1])); assert d['backend']['offsetSource']=='registry' and d['backend']['offset']==1
 PY
 cmp "$S/registry.json" "$S/registry.original" || fail 'status wrote registry'
+
+# Both legacy CLI selectors resolve to the same CUI docs journal.
+: > "$S/journal.log"
+run 0 "$ROOT/bin/qa-stack" logs --stack ds-demo
+[ "$(grep -Fc 'ds-demo' "$S/err")" = 1 ] || fail 'legacy stack alias did not emit one notice'
+grep -Fq 'cui-docs' "$S/err" || fail 'legacy stack notice omitted the replacement'
+grep -Fqx -- '--user -u wtfixture-qa-cui-docs.service -n 80 --no-pager' "$S/journal.log" || fail 'legacy stack alias missed the CUI docs journal'
+: > "$S/journal.log"
+run 0 "$ROOT/bin/qa-stack" logs ds-demo --stack cui-docs
+[ "$(grep -Fc 'ds-demo' "$S/err")" = 1 ] || fail 'legacy service alias did not emit one notice'
+grep -Fqx -- '--user -u wtfixture-qa-cui-docs.service -n 80 --no-pager' "$S/journal.log" || fail 'legacy service alias missed the CUI docs journal'
+
 echo "qa-services: $count cases passed"

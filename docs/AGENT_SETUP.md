@@ -35,7 +35,7 @@ Look first; ask one short question only for what you cannot find.
   current directory, or that app checkout's `git worktree list`. Confirm it contains `dev-start.sh`.
   If absent, clone `https://github.com/copperleaftech/cl-strategy.git` after checking access.
   Reuse existing worktrees and branches.
-- **Which app:** `ds-demo`, `ri` or `strategy` from the request or branch context. If none, ask one
+- **Which app:** `cui-docs`, `ri` or `strategy` from the request or branch context. If none, ask one
   concise choice. Do not guess credentials.
 - **Tenant:** existing config, then the app repo's local setup. Ask only if RI or Strategy needs it
   and you cannot find it.
@@ -50,10 +50,10 @@ Look first; ask one short question only for what you cannot find.
   installers. If macOS requires an admin approval, present that OS prompt and resume afterwards;
   never ask for passwords in chat or give the person an installation command list.
 - **Linux/WSL:** systemd user services, `git`, `python3`, `flock`.
-- **Requested app:** `ds-demo` needs Git, Node and pnpm. RI and Strategy also need the app's backend
+- **Requested app:** `cui-docs` needs Git, Node and pnpm. RI and Strategy also need the app's backend
   prerequisites (Python 3.13 and uv, Azure Functions Core Tools, LangGraph, Podman or Docker for
   Keycloak, its Keycloak setup and credentials). Install what is user-space; report what needs access.
-- For a `ds-demo`-only preview, skip backend, cloud and Keycloak dependencies.
+- For a `cui-docs`-only preview, skip backend, cloud and Keycloak dependencies.
 
 ## 3. Install and configure
 
@@ -65,7 +65,7 @@ Look first; ask one short question only for what you cannot find.
    (normally `$QA_TREE/scripts/keycloak/local-common.sh`). Paths may contain spaces if quoted. Do not
    force the author's paths or tenant. In an existing file, fill only missing required settings using
    discovered values; preserve existing choices and explicit environment overrides. Omit a tenant
-   when only `ds-demo` is requested. The tools load this file themselves, and the generated units
+   when only `cui-docs` is requested. The tools load this file themselves, and the generated units
    read it through an `EnvironmentFile`, so no shell profile or unit drop-in is needed.
 3. Find the QA tree: `git -C "$WT_MAIN_CHECKOUT" worktree list`, and look for `.wt-qa-runtime` and
    `.port-offset`. Reuse what exists. Only if missing, create a detached worktree of `origin/develop`
@@ -92,7 +92,7 @@ prints the URL; it does not start anything. The page is at `http://127.0.0.1:510
    preview branch. Never serve from the main checkout or QA tree. Install that worktree's UI dependencies
    with `~/.claude/bin/wt deps <branch> apps/ui` before its first frontend start; creating a worktree
    alone does not install them.
-2. **`ds-demo`:** `~/.claude/bin/wt serve <branch> ds-demo`. No backend needed; do not start one.
+2. **`cui-docs`:** `~/.claude/bin/wt serve <branch> cui-docs`. No backend needed; do not start one.
 3. **`ri` or `strategy`:** finish the app prerequisites, then `~/.claude/bin/wt backend ensure` (or
    `~/.claude/bin/qa-stack up`, which also enables the watchdog), then
    `~/.claude/bin/wt serve <branch> ri` or `~/.claude/bin/wt serve <branch> strategy`.

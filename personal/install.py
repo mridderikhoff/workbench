@@ -110,6 +110,10 @@ def main():
     for skill in json.loads((kit / 'retired-skills.json').read_text()):
         for client in skill['clients']:
             target = home / f'.{client}/skills/{skill["name"]}'
+            if skill.get('managedLinkOnly'):
+                # Retire legacy links installed from this checkout, including dangling ones.
+                if not target.is_symlink() or Path(os.path.realpath(target)) != kit / 'skills' / skill['name']:
+                    continue
             if os.path.lexists(target):
                 actions.append((target, None, None))
     # Future agent definitions remain individual links, so unrelated agents survive.

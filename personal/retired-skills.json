@@ -38,5 +38,14 @@
       "agents",
       "codex"
     ]
+  },
+  {
+    "name": "ds-design",
+    "managedLinkOnly": true,
+    "clients": [
+      "claude",
+      "agents",
+      "codex"
+    ]
   }
 ]

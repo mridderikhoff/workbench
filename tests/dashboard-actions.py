@@ -149,33 +149,44 @@ check("bulk stop approves only complete slot identities from status",
 
 
 backend_branches = dashboard.slot_branches(FakeSource({"slots": [
-    {"branch": "feat/demo", "repo": "cl-strategy", "repoBackend": True, "apps": [{"app": "ds-demo", "backend": False}]},
+    {"branch": "feat/demo", "repo": "cl-strategy", "repoBackend": True, "apps": [{"app": "cui-docs", "backend": False}]},
     {"branch": "feat/docs", "repo": "system-docs", "repoBackend": False, "apps": [{"app": "docs", "backend": False}]},
 ]}), backend_only=True)
-check("a demo-only cl-strategy session can attach its backend; a frontend-only repo cannot",
+check("a CUI docs-only cl-strategy session can attach its backend; a frontend-only repo cannot",
       backend_branches == {"feat/demo"})
 
 
-SESSIONS = {"t3code/chart": (3, {"ri"}), "feat/docs": (7, {"ds-demo"})}
-ALL_APPS = ("ri", "ds-demo", "strategy")
-for app in ("ds-demo", "strategy"):
+SESSIONS = {"t3code/chart": (3, {"ri"}), "feat/docs": (7, {"cui-docs"})}
+ALL_APPS = ("ri", "cui-docs", "strategy")
+for app in ("cui-docs", "strategy"):
     runner = FakeRunner()
     code, body = dashboard.handle_slot_start(runner, {"branch": "t3code/chart", "app": app}, PAGE, PORT, SESSIONS, ALL_APPS)
     check(f"starting {app} for a session runs `wt serve <branch> {app}` with the branch and app as target",
           code == 202 and runner.started == [("start", ["serve", "t3code/chart", app], "t3code/chart", app)])
 
+# An older page can still send the legacy app alias.
+runner = FakeRunner()
+code, body = dashboard.handle_slot_start(
+    runner, {"branch": "t3code/chart", "app": "ds-demo"}, PAGE, PORT, SESSIONS, ALL_APPS
+)
+check("an older dashboard request starts CUI docs under its current name",
+      code == 202 and runner.started == [("start", ["serve", "t3code/chart", "cui-docs"], "t3code/chart", "cui-docs")])
+
 saved_apps = os.environ.pop("WT_APPS", None)
-check("the managed apps default to RI then ds-demo", dashboard.managed_apps() == ("ri", "ds-demo"))
+check("the managed apps default to RI then cui-docs", dashboard.managed_apps() == ("ri", "cui-docs"))
 runner = FakeRunner()
 code, body = dashboard.handle_slot_start(runner, {"branch": "t3code/chart", "app": "strategy"}, PAGE, PORT, SESSIONS)
 check("Strategy is refused by default because WT_APPS leaves it out", code == 400 and not runner.started)
-os.environ["WT_APPS"] = "strategy ds-demo ri"
+os.environ["WT_APPS"] = "strategy cui-docs ri"
 runner = FakeRunner()
 code, body = dashboard.handle_slot_start(runner, {"branch": "t3code/chart", "app": "strategy"}, PAGE, PORT, SESSIONS)
 check("Strategy starts when WT_APPS includes it", code == 202 and runner.started[0][1] == ["serve", "t3code/chart", "strategy"])
-check("WT_APPS sets the display order", dashboard.managed_apps() == ("strategy", "ds-demo", "ri"))
-check("WT_APPS keeps only apps wt serve accepts, each once", dashboard.managed_apps("ri backend ri ds-demo;rm") == ("ri",))
-check("the page is rendered with the managed apps in order", '["strategy", "ds-demo", "ri"]' in dashboard.render_html({}))
+check("WT_APPS sets the display order", dashboard.managed_apps() == ("strategy", "cui-docs", "ri"))
+check("WT_APPS keeps only apps wt serve accepts, each once", dashboard.managed_apps("ri backend ri cui-docs;rm") == ("ri",))
+# Existing WT_APPS settings can include the legacy app alias.
+check("WT_APPS maps the legacy app name to CUI docs and keeps its first position",
+      dashboard.managed_apps("ds-demo ri cui-docs") == ("cui-docs", "ri"))
+check("the page is rendered with the managed apps in order", '["strategy", "cui-docs", "ri"]' in dashboard.render_html({}))
 if saved_apps is None:
     os.environ.pop("WT_APPS", None)
 else:
@@ -192,25 +203,25 @@ for label, payload, expected in [
         ("no branch", {"app": "ri"}, 400),
         ("a non-object body", None, 400),
         ("an app the session already runs", {"branch": "t3code/chart", "app": "ri"}, 409),
-        ("RI on a ds-demo-only slot", {"branch": "feat/docs", "app": "ri"}, 400)]:
+        ("RI on a cui-docs-only slot", {"branch": "feat/docs", "app": "ri"}, 400)]:
     runner = FakeRunner()
     code, body = dashboard.handle_slot_start(runner, payload, PAGE, PORT, SESSIONS, ALL_APPS)
     check(f"starting {label} is refused with {expected} and runs nothing", code == expected and not runner.started)
 
 runner = FakeRunner()
-code, body = dashboard.handle_slot_start(runner, {"branch": "t3code/chart", "app": "ds-demo"}, {"X-QA-Dashboard": "1", "Origin": "http://evil.example"}, PORT, SESSIONS, ALL_APPS)
+code, body = dashboard.handle_slot_start(runner, {"branch": "t3code/chart", "app": "cui-docs"}, {"X-QA-Dashboard": "1", "Origin": "http://evil.example"}, PORT, SESSIONS, ALL_APPS)
 check("an app start from a foreign origin is refused with 403", code == 403 and not runner.started)
 
 runner = FakeRunner(busy=True)
-code, body = dashboard.handle_slot_start(runner, {"branch": "t3code/chart", "app": "ds-demo"}, PAGE, PORT, SESSIONS)
+code, body = dashboard.handle_slot_start(runner, {"branch": "t3code/chart", "app": "cui-docs"}, PAGE, PORT, SESSIONS)
 check("an app start while another action runs gets 409 with the running action", code == 409 and body.get("actions"))
 
 sessions = dashboard.slot_sessions(FakeSource({"slots": [
-    {"slot": 3, "branch": "t3code/chart", "apps": [{"app": "ri"}, {"app": "ds-demo"}]},
+    {"slot": 3, "branch": "t3code/chart", "apps": [{"app": "ri"}, {"app": "cui-docs"}]},
     {"slot": 4, "branch": "stopped/one", "apps": [{"app": "ri"}]},
     {"slot": "5", "branch": "odd/slot", "apps": []}]}))
 check("sessions map to their slot and running apps; bad slots are left out",
-      sessions == {"t3code/chart": (3, {"ri", "ds-demo"}), "stopped/one": (4, {"ri"})})
+      sessions == {"t3code/chart": (3, {"ri", "cui-docs"}), "stopped/one": (4, {"ri"})})
 real = dashboard.ActionRunner(wt="/bin/true")
 real.start("start", ["serve", "t3code/chart", "ri"], target="t3code/chart", app="ri")
 snapshot = real.snapshot()

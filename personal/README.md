@@ -58,12 +58,11 @@ Claude-specific Codex wrappers and review skills stay Claude-only. No user-level
 were present at import time; future definitions can be added under `agents/claude/`, `agents/codex/`
 or `agents/agents/` and will be linked individually by the personal installer.
 
-`ds-design` is a snapshot of the user's maintained skill from the cl-strategy DS kit. Its referenced
-DS kit and repository remain external dependencies. Updating that source requires intentionally
-refreshing this snapshot; installing workbench does not copy the DS kit itself.
+`mr-design` is a personal fork of `cui-design` from the cl-strategy CUI design kit. Refresh the skill
+from that upstream source. Find the generated kit in the consuming repo or ask the CUI owner for it.
 
 `mr-craft` builds, refines, and reports on Angular and TypeScript code in any repository. It is a
-repo-neutral fork of `ds-craft` and `cl-craft`. Refreshing it from those repository skills is
+repo-neutral fork of `cui-craft` and `cl-craft`. Refreshing it from those repository skills is
 intentional manual work guided by `personal/skills/mr-craft/references/provenance.md`.
 
 `dependencies.json` records the existing third-party skill sources and upstream skill-folder hashes:
@@ -102,3 +101,6 @@ The installer never deletes their contents.
 The runtime-only installer leaves them alone. `retired-skills.json` records this migration;
 `dependencies.json` preserves the former find-skills provenance. For coordinated work, use
 `orchestrate` directly. These retirements do not change the Claude/Codex hybrid workflow.
+
+The `mr-design` rename also archives stale links to the former `ds-design` path in this checkout.
+Local skill copies and links to other sources are preserved.

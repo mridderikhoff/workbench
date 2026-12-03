@@ -177,6 +177,37 @@ class InstallProfiles(unittest.TestCase):
         self.install('--personal')
         self.assertEqual(self.snapshot(), after)
 
+    def test_design_skill_rename_retires_only_managed_links(self):
+        former_source = REPO / 'personal/skills/ds-design'
+        managed = self.home / '.claude/skills/ds-design'
+        managed.parent.mkdir(parents=True)
+        managed.symlink_to(former_source, target_is_directory=True)
+        local = self.write('.agents/skills/ds-design/SKILL.md', 'local skill')
+        external = self.home / '.codex/skills/ds-design'
+        external.parent.mkdir(parents=True)
+        external.symlink_to(local.parent, target_is_directory=True)
+
+        before = self.snapshot()
+        preview = self.install('--personal', '--dry-run')
+        self.assertIn(f'would retire {managed}', preview.stdout)
+        self.assertEqual(self.snapshot(), before)
+        self.install('--personal')
+
+        self.assertFalse(managed.is_symlink())
+        archive = self.home / '.local/state/workbench/retired-skills/claude'
+        (archived_link,) = archive.glob('ds-design.bak-*')
+        self.assertEqual(archived_link.readlink(), former_source)
+        self.assertEqual(local.read_text(), 'local skill')
+        self.assertEqual(external.readlink(), local.parent)
+        for client in ['claude', 'agents', 'codex']:
+            skill = self.home / f'.{client}/skills/mr-design'
+            self.assertEqual(skill.readlink(), REPO / 'personal/skills/mr-design')
+            self.assertTrue((skill / 'SKILL.md').is_file())
+
+        after = self.snapshot()
+        self.install('--personal')
+        self.assertEqual(self.snapshot(), after)
+
     def test_toml_merge_handles_section_positions(self):
         preferences = {'model': 'new', 'features': {'hooks': True}, 'agents': {'default_subagent_model': 'preferred'}, 'tui': {'status_line': ['model']}}
         for existing in ['', 'model="old"', '[features]\nhooks=false\n', '[features]\nother=true\n[mcp_servers.x]\nurl="local"\n', 'model="old"\n[mcp_servers.x]\nurl="local"\n']:

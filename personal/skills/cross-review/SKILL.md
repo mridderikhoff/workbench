@@ -26,7 +26,7 @@ Write these files to the scratchpad for each review packet:
 For packets with the same scope and author family, give one reviewer all checklists and
 packets. Retain a separate report and evidence for each packet. This personal trial
 overrides a repository skill's reviewer-per-packet or reviewer-per-section default,
-including `ds-craft`. Do not create nested reviewer fan-out unless the user asks or
+including `cui-craft`. Do not create nested reviewer fan-out unless the user asks or
 genuinely different scopes need it. Use the strongest qualified reviewer required by
 the combined scope and keep it independent of every author. Reuse equivalent completed
 independent cross-review coverage instead of adding a duplicate standard review.

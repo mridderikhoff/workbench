@@ -727,23 +727,34 @@ def unit_for_pid(pid: int, _cache: dict | None = None, _proc: dict[int, dict] | 
 
 def foreign_listeners(qa: str, stack: str, offset: int, mode: str = "normal", prefix: str = "cl-strategy-qa-") -> str:
     tree = os.path.realpath(qa)
+    # Accept the legacy stack selector when called directly.
+    if stack == "ds-demo":
+        stack = "cui-docs"
     backend = ["functions", "langgraph", "backend"]
     frontends = ["frontend-strategy", "frontend-ri"]
     names = backend + (frontends if mode == "adopt" else []) if stack == "app" else \
-            ["ds-demo"] if stack == "ds-demo" else backend + frontends + ["ds-demo"]
+            ["cui-docs"] if stack == "cui-docs" else backend + frontends + ["cui-docs"]
     ports = {"functions": 7071 + 10 * offset, "langgraph": 2024 + 10 * offset,
              "backend": 8000 + 10 * offset, "frontend-strategy": 5173 + 10 * offset,
              "frontend-ri": 5174 + 10 * offset}
-    if "ds-demo" in names:
+    if "cui-docs" in names:
         try:
-            project = pathlib.Path(qa) / "apps/ui/apps/ds-demo/project.json"
-            ports["ds-demo"] = int(json.loads(project.read_text())["targets"]["serve"]["options"]["port"])
+            project = pathlib.Path(qa) / "apps/ui/apps/cui-docs/project.json"
+            ports["cui-docs"] = int(json.loads(project.read_text())["targets"]["serve"]["options"]["port"])
         except (OSError, ValueError, KeyError, TypeError):
-            ports["ds-demo"] = 5175
+            ports["cui-docs"] = 5175
     owners = listening_processes([ports[name] for name in names])
     snapshot = processes()
     proc = {item["pid"]: item for item in snapshot}
     unit_cache: dict = {}
+
+    def owned(pid, name):
+        # Recognize the legacy docs service until the new unit takes over.
+        unit = unit_for_pid(pid, unit_cache, proc)
+        return unit == prefix + name + ".service" or (
+            name == "cui-docs" and unit == prefix + "ds-demo.service"
+        )
+
     found: set[tuple[str, str, str]] = set()
     for name in names:
         pids = owners[ports[name]]
@@ -751,7 +762,7 @@ def foreign_listeners(qa: str, stack: str, offset: int, mode: str = "normal", pr
             found.add((name, "?", "listener owner unknown"))
             continue
         for pid in pids:
-            if unit_for_pid(pid, unit_cache, proc) != prefix + name + ".service":
+            if not owned(pid, name):
                 found.add((name, str(pid), "listener"))
     # A launcher rooted in the QA tree is foreign even before its port opens.
     for info in snapshot:
@@ -765,13 +776,16 @@ def foreign_listeners(qa: str, stack: str, offset: int, mode: str = "normal", pr
         reason = "dev-start:all" if default else "dev-start:shared" if shared else "dev-start"
         for name in names:
             selected = name in requested or (default and name in ("functions", "backend", "frontend-ri"))
-            if selected and unit_for_pid(info["pid"], unit_cache, proc) != prefix + name + ".service" and (mode == "adopt" or reason == "dev-start"):
+            if selected and not owned(info["pid"], name) and (mode == "adopt" or reason == "dev-start"):
                 found.add((name, str(info["pid"]), reason))
-    if "ds-demo" in names:
+    if "cui-docs" in names:
+        # Detect legacy terminal launches as well as the current command.
         for info in snapshot:
-            if info["cwd"] == os.path.join(tree, "apps/ui") and any("ds-demo" in arg for arg in info["argv"]):
-                if unit_for_pid(info["pid"], unit_cache, proc) != prefix + "ds-demo.service":
-                    found.add(("ds-demo", str(info["pid"]), "serve"))
+            if info["cwd"] == os.path.join(tree, "apps/ui") and any(
+                name in arg for name in ("cui-docs", "ds-demo") for arg in info["argv"]
+            ):
+                if not owned(info["pid"], "cui-docs"):
+                    found.add(("cui-docs", str(info["pid"]), "serve"))
     return "\n".join(f"{pid} ({name}; {reason})" for name, pid, reason in sorted(found))
 
 

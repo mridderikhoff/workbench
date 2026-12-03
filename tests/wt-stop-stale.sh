@@ -43,7 +43,7 @@ for entry in '2 old' '3 live' '4 untouched' '5 old2'; do
   read -r slot branch <<<"$entry"
   repo=cl-strategy
   [ "$branch" = old2 ] && repo=cl-system
-  printf 'branch=%s\npath=%s\nrepo=%s\napps=ds-demo\nunits=ds-demo\nkc=\n' \
+  printf 'branch=%s\npath=%s\nrepo=%s\napps=cui-docs\nunits=cui-docs\nkc=\n' \
     "$branch" "$S/$branch" "$repo" >"$WT_STATE_DIR/wt-serve/slot-$slot"
 done
 "$ROOT/bin/t3-thread" worktrees --json >"$S/worktrees.json"
@@ -113,9 +113,9 @@ grep -qx 'serve      no slot for missing' "$S/stop.err"
 [ ! -e "$WT_STATE_DIR/wt-serve/slot-2" ]
 [ ! -e "$WT_STATE_DIR/wt-serve/slot-5" ]
 [ -e "$WT_STATE_DIR/wt-serve/slot-3" ]
-printf 'branch=old\npath=%s\nrepo=cl-strategy\napps=ds-demo\nunits=ds-demo\nkc=\n' "$S/old" >"$WT_STATE_DIR/wt-serve/slot-2"
-printf 'branch=old2\npath=%s\nrepo=cl-system\napps=ds-demo\nunits=ds-demo\nkc=\n' "$S/old2" >"$WT_STATE_DIR/wt-serve/slot-5"
-printf 'branch=old\npath=%s\nrepo=cl-strategy\napps=ds-demo\nunits=ds-demo\nkc=\n' "$S/live" >"$WT_STATE_DIR/wt-serve/slot-6"
+printf 'branch=old\npath=%s\nrepo=cl-strategy\napps=cui-docs\nunits=cui-docs\nkc=\n' "$S/old" >"$WT_STATE_DIR/wt-serve/slot-2"
+printf 'branch=old2\npath=%s\nrepo=cl-system\napps=cui-docs\nunits=cui-docs\nkc=\n' "$S/old2" >"$WT_STATE_DIR/wt-serve/slot-5"
+printf 'branch=old\npath=%s\nrepo=cl-strategy\napps=cui-docs\nunits=cui-docs\nkc=\n' "$S/live" >"$WT_STATE_DIR/wt-serve/slot-6"
 mkdir -p "$S/late"
 python3 - "$T3_STATE_DB" "$S/late" <<'PY'
 import json, sqlite3, sys
@@ -124,7 +124,7 @@ db.execute('INSERT INTO orchestration_v2_projection_threads VALUES (?, ?, ?, ?, 
            ('late', 'project', 'late', None, None, json.dumps({'worktreePath': sys.argv[2], 'settledAt': '2026-11-06'})))
 db.commit()
 PY
-printf 'branch=late\npath=%s\nrepo=cl-system\napps=ds-demo\nunits=ds-demo\nkc=\n' "$S/late" >"$WT_STATE_DIR/wt-serve/slot-7"
+printf 'branch=late\npath=%s\nrepo=cl-system\napps=cui-docs\nunits=cui-docs\nkc=\n' "$S/late" >"$WT_STATE_DIR/wt-serve/slot-7"
 "$ROOT/bin/wt" serve --stop-stale --repo cl-system --only-slot 5 old2 "$S/old2" >"$S/system-stop.txt"
 grep -qx 'slot       5 stopped for old2' "$S/system-stop.txt"
 [ -e "$WT_STATE_DIR/wt-serve/slot-2" ] && [ ! -e "$WT_STATE_DIR/wt-serve/slot-5" ] && [ -e "$WT_STATE_DIR/wt-serve/slot-7" ]
@@ -142,9 +142,9 @@ for name, path in [('main', sys.argv[2]), ('missing', sys.argv[3])]:
                (name, 'project', name, None, None, json.dumps({'worktreePath': path, 'settledAt': '2026-11-07'})))
 db.commit()
 PY
-printf 'branch=main\npath=%s\nrepo=cl-strategy\napps=ds-demo\nunits=ds-demo\nkc=\n' "$S/main" >"$WT_STATE_DIR/wt-serve/slot-2"
-printf 'branch=missing\npath=%s\nrepo=cl-strategy\napps=ds-demo\nunits=ds-demo\nkc=\n' "$S/missing" >"$WT_STATE_DIR/wt-serve/slot-5"
-printf 'branch=old\npath=%s\napps=ds-demo\nunits=ds-demo\nkc=\n' "$S/old" >"$WT_STATE_DIR/wt-serve/slot-8"
+printf 'branch=main\npath=%s\nrepo=cl-strategy\napps=cui-docs\nunits=cui-docs\nkc=\n' "$S/main" >"$WT_STATE_DIR/wt-serve/slot-2"
+printf 'branch=missing\npath=%s\nrepo=cl-strategy\napps=cui-docs\nunits=cui-docs\nkc=\n' "$S/missing" >"$WT_STATE_DIR/wt-serve/slot-5"
+printf 'branch=old\npath=%s\napps=cui-docs\nunits=cui-docs\nkc=\n' "$S/old" >"$WT_STATE_DIR/wt-serve/slot-8"
 "$ROOT/bin/wt" status --json >"$S/exclusions.json"
 python3 - "$S/exclusions.json" <<'PY'
 import json, sys

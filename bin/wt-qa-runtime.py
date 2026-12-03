@@ -19,11 +19,11 @@ from pathlib import Path
 
 SERVICES = (
     "azurite", "keycloak", "functions", "langgraph", "backend",
-    "frontend-strategy", "frontend-ri", "ds-demo",
+    "frontend-strategy", "frontend-ri", "cui-docs",
 )
-UI_SERVICES = ("frontend-strategy", "frontend-ri", "ds-demo")
+UI_SERVICES = ("frontend-strategy", "frontend-ri", "cui-docs")
 APP_SERVICES = SERVICES[:-1]
-GROUPS = {"app": APP_SERVICES, "ds-demo": ("ds-demo",)}
+GROUPS = {"app": APP_SERVICES, "cui-docs": ("cui-docs",)}
 PYTHON_WORKSPACES = {
     "backend": "apps/backend",
     "functions": "apps/functions",
@@ -48,6 +48,9 @@ def plan_changes(files: list[str]) -> ChangePlan:
     python_dependencies: set[str] = set()
     restart: set[str] = set()
     for file in files:
+        # Ignore legacy paths before the catch-all for shared UI files.
+        if file.startswith(("apps/ui/apps/ds-demo/", "apps/ui/libs/ds/")):
+            continue
         if file.startswith("apps/ui/"):
             if file.endswith(("/package.json", "/pnpm-lock.yaml", "/pnpm-workspace.yaml")):
                 ui_dependencies = True
@@ -55,12 +58,12 @@ def plan_changes(files: list[str]) -> ChangePlan:
                 continue
             elif file.startswith(("apps/ui/apps/ri/", "apps/ui/libs/ri/")):
                 ui_changed.add("frontend-ri")
-            elif file.startswith("apps/ui/libs/ds/"):
-                ui_changed.update(("frontend-ri", "ds-demo"))
+            elif file.startswith("apps/ui/libs/cui/"):
+                ui_changed.update(("frontend-ri", "cui-docs"))
             elif file.startswith(("apps/ui/apps/strategy/", "apps/ui/libs/strategy/")):
                 ui_changed.add("frontend-strategy")
-            elif file.startswith("apps/ui/apps/ds-demo/"):
-                ui_changed.add("ds-demo")
+            elif file.startswith("apps/ui/apps/cui-docs/"):
+                ui_changed.add("cui-docs")
             else:
                 ui_changed.update(UI_SERVICES)
         for service, workspace in PYTHON_WORKSPACES.items():
@@ -128,7 +131,8 @@ class Runtime:
             raise RuntimeErrorWithContext(f"invalid QA reconciliation state at {path}")
         commits: dict[str, str] = {}
         for group in GROUPS:
-            commit = stored.get(group, before)
+            # Preserve the legacy docs checkpoint until the next successful write.
+            commit = stored.get(group, stored.get("ds-demo", before) if group == "cui-docs" else before)
             if group not in selected_groups(stack):
                 commits[group] = commit
                 continue
@@ -179,8 +183,8 @@ class Runtime:
     def port_map(self) -> dict:
         return json.loads(self.command("python3", "scripts/dev/ports.py", "--json", cwd=self.qa))
 
-    def ds_demo_port(self) -> int:
-        project = self.qa / "apps/ui/apps/ds-demo/project.json"
+    def cui_docs_port(self) -> int:
+        project = self.qa / "apps/ui/apps/cui-docs/project.json"
         return int(json.loads(project.read_text())["targets"]["serve"]["options"]["port"])
 
     def tcp_ready(self, port: int) -> bool:
@@ -243,12 +247,12 @@ class Runtime:
             directory = self.command(
                 "systemctl", "--user", "show", "-p", "WorkingDirectory", "--value", self.unit(service)
             )
-            expected = self.qa / "apps/ui" if service == "ds-demo" else self.qa
+            expected = self.qa / "apps/ui" if service == "cui-docs" else self.qa
             if Path(directory).resolve() != expected:
                 raise RuntimeErrorWithContext(f"QA unit {self.unit(service)} serves {directory}, not {expected}")
-        if "ds-demo" in selected_services(stack) and not self.active("ds-demo") and self.tcp_ready(self.ds_demo_port()):
+        if "cui-docs" in selected_services(stack) and not self.active("cui-docs") and self.tcp_ready(self.cui_docs_port()):
             raise RuntimeErrorWithContext(
-                f"ds-demo is live on port {self.ds_demo_port()} outside its QA unit; "
+                f"cui-docs is live on port {self.cui_docs_port()} outside its QA unit; "
                 "stop that terminal session, run ~/.claude/bin/qa-stack up, then retry"
             )
 
@@ -280,7 +284,7 @@ class Runtime:
         if service == "backend":
             return self.http_ready(service_ports["backend"], "/readyz")
         if service in UI_SERVICES:
-            port = self.ds_demo_port() if service == "ds-demo" else frontend_ports[service.removeprefix("frontend-")]
+            port = self.cui_docs_port() if service == "cui-docs" else frontend_ports[service.removeprefix("frontend-")]
             return (
                 self.http_ready(port, "/")
                 and self.http_ready(port, "/main.js", javascript=True)
@@ -306,7 +310,7 @@ class Runtime:
                     print(f"  {service:<18} inactive")
                     continue
                 try:
-                    if service == "ds-demo":
+                    if service == "cui-docs":
                         ready = self.ready(service, {})
                     else:
                         if ports is None:
@@ -360,7 +364,7 @@ class Runtime:
             )
         for group in selected_groups(stack):
             try:
-                ports = {} if group == "ds-demo" else self.port_map()
+                ports = {} if group == "cui-docs" else self.port_map()
             except (RuntimeErrorWithContext, subprocess.TimeoutExpired, KeyError, ValueError) as exc:
                 print(f"qa FAIL    {group}: {exc}", file=sys.stderr)
                 failures.append(exc)
@@ -392,7 +396,7 @@ class Runtime:
 
 
 def selected_groups(stack: str) -> tuple[str, ...]:
-    return ("app", "ds-demo") if stack == "all" else (stack,)
+    return ("app", "cui-docs") if stack == "all" else (stack,)
 
 
 def selected_services(stack: str) -> tuple[str, ...]:
@@ -401,13 +405,14 @@ def selected_services(stack: str) -> tuple[str, ...]:
 
 def main(argv: list[str]) -> int:
     if len(argv) < 4 or argv[1] not in ("preflight", "reconcile", "status"):
-        print("usage: wt-qa-runtime.py preflight|reconcile|status QA_TREE --stack app|ds-demo|all BEFORE AFTER [SINCE]", file=sys.stderr)
+        print("usage: wt-qa-runtime.py preflight|reconcile|status QA_TREE --stack app|cui-docs|all BEFORE AFTER [SINCE]", file=sys.stderr)
         return 2
     _, action, qa, *options = argv
-    if len(options) < 2 or options[:1] != ["--stack"] or options[1] not in ("app", "ds-demo", "all"):
-        print("expected --stack app|ds-demo|all", file=sys.stderr)
+    # Accept the legacy CLI stack name and reconcile the canonical group.
+    if len(options) < 2 or options[:1] != ["--stack"] or options[1] not in ("app", "cui-docs", "ds-demo", "all"):
+        print("expected --stack app|cui-docs|all", file=sys.stderr)
         return 2
-    stack = options[1]
+    stack = "cui-docs" if options[1] == "ds-demo" else options[1]
     remaining = options[2:]
     if (action == "status" and remaining) or (action == "preflight" and len(remaining) != 2) or (action == "reconcile" and len(remaining) not in (2, 3)):
         print("invalid arguments", file=sys.stderr)

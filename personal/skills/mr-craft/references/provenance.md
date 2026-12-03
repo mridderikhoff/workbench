@@ -1,8 +1,10 @@
 # Provenance
 
-This portable skill derives from two repository skills. The primary source is
+This portable skill derives from two repository skills. Its primary source was
 `cl-strategy/.agents/skills/ds-craft` on `develop` at `7b379e955`. The secondary source is
 `cl-system/.claude/skills/cl-craft` at `cbe7a6bc5` ([source PR](https://github.com/copperleaftech/cl-system/pull/4631)).
+The primary source moved to `cl-strategy/.agents/skills/cui-craft`, and its `ds-consumer` and
+`ds-contract` packets became `cui-consumer` and `cui-contract`.
 
 | Source | Portable file | Choice |
 | --- | --- | --- |
@@ -101,13 +103,14 @@ Last synced: ds-craft `7b379e955` on cl-strategy `develop`; mr-craft is the work
 commit whose message starts `personal(mr-craft): sync with ds-craft` and records this sync.
 
 1. List commits since each recorded revision: in cl-strategy, run
-   `git log <rev>..origin/develop -- .agents/skills/ds-craft`; in workbench, run
+   `git log <rev>..origin/develop -- .agents/skills/cui-craft .agents/skills/ds-craft` to include the
+   old path in the history. In workbench, run
    `git log <rev>..main -- personal/skills/mr-craft`.
 2. Compare probe ID sets in the shared packets: `angular-craft` ↔ `craft`, `performance`,
    `correctness`, and `architecture`. Port each generalizable change in both directions,
-   using a worktree and PR in each destination repo. Cite concrete DS rules in ds-craft;
-   route repository facts through the repo profile in mr-craft. Never port contract or
-   consumer packets.
+   using a worktree and PR in each destination repo. Cite concrete CUI rules in `cui-craft`.
+   Route repository facts through the repo profile in `mr-craft`. Leave `cui-contract` and
+   `cui-consumer` with the upstream skill.
 3. Record new probe IDs from either side in this file, update both revisions, and run
    `node --test personal/skills/mr-craft/scripts/*.spec.mjs`.
 

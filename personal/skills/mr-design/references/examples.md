@@ -7,18 +7,18 @@ Excerpts only. File names follow `snippets/<component>/<variant>--<state>.html`;
 Need: a summary card with a save action. Matrix: card for the container, button (primary) for the action.
 
 ```html
-<html data-ds-theme="light">
+<html data-cui-theme="light">
 <head>
-  <meta name="ds-kit-commit" content="a1b2c3d">
-  <style>/* ds-foundation.css and ds-components.css inlined here */</style>
+  <meta name="cui-design-kit-commit" content="a1b2c3d">
+  <style>/* cui-foundation.css and cui-components.css inlined here */</style>
   <style>
-    .layout { display: grid; gap: var(--ds-sys-space-gap-200); padding: var(--ds-sys-space-padding-300); }
+    .layout { display: grid; gap: var(--cui-sys-space-gap-200); padding: var(--cui-sys-space-padding-300); }
   </style>
 </head>
 <body class="layout">
   <!-- snippets/card/default--default.html -->
   <!-- snippets/button/primary--default.html -->
-  <p class="note">DS kit a1b2c3d</p>
+  <p class="note">CUI design kit a1b2c3d</p>
 </body>
 </html>
 ```
@@ -34,12 +34,12 @@ Before:
 <div style="color:#667085">Updated 2 days ago</div>
 ```
 
-Step 1, `tokenize`, turns the loose values into tokens and reports each distance. Step 2 replaces the hand-made button entirely, since it is a DS component:
+Step 1, `tokenize`, turns the loose values into tokens and reports each distance. Step 2 replaces the hand-made button entirely, since it is a CUI component:
 
 ```html
 <!-- snippets/button/primary--default.html, text changed to "Save" -->
 <button class="..."> Save </button>
-<div style="color:var(--ds-text-secondary);font:var(--ds-sys-typography-body-m-regular)">Updated 2 days ago</div>
+<div style="color:var(--cui-text-secondary);font:var(--cui-sys-typography-body-m-regular)">Updated 2 days ago</div>
 ```
 
 Step 3, `coverage`, then lists the button as a kit snippet and the text as tokenized. If a banner used a colour 40 away from any ramp token, the report flags it, and it goes to the person in the hand-off rather than being nudged to the nearest token.

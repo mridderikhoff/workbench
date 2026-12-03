@@ -10,7 +10,7 @@ STATE_DIR="${WT_STATE_DIR:-$HOME/.cl-strategy-local}"
 PREFIX="${QA_UNIT_PREFIX:-cl-strategy-qa-}"
 BACKEND_SERVICES=(azurite keycloak functions langgraph backend)
 APP_SERVICES=("${BACKEND_SERVICES[@]}")
-DS_SERVICES=(ds-demo)
+DOCS_SERVICES=(cui-docs)
 OTHER_SERVICES=(frontend-strategy frontend-ri)
 UNIT_PATH="$HOME/.local/share/fnm/aliases/default/bin:$HOME/.local/bin:$HOME/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin"
 if [ "$OVERSEER_MACOS" = 1 ]; then
@@ -60,12 +60,12 @@ acquire_lock() {
 services_for() {
   case "$1" in
     app) printf '%s\n' "${APP_SERVICES[@]}" ;;
-    ds-demo) printf '%s\n' "${DS_SERVICES[@]}" ;;
-    all) printf '%s\n' "${APP_SERVICES[@]}" "${DS_SERVICES[@]}" ;;
+    cui-docs) printf '%s\n' "${DOCS_SERVICES[@]}" ;;
+    all) printf '%s\n' "${APP_SERVICES[@]}" "${DOCS_SERVICES[@]}" ;;
   esac
 }
-groups_for() { if [ "$1" = all ]; then printf '%s\n' app ds-demo; else echo "$1"; fi; }
-group_for() { if [ "$1" = ds-demo ]; then echo ds-demo; else echo app; fi; }
+groups_for() { if [ "$1" = all ]; then printf '%s\n' app cui-docs; else echo "$1"; fi; }
+group_for() { if [ "$1" = cui-docs ]; then echo cui-docs; else echo app; fi; }
 dependencies() {
   case "$1" in
     functions) echo "${PREFIX}azurite.service" ;;
@@ -86,9 +86,9 @@ write_unit() {
   esac
   [ "$service" = backend ] && extra=$'ExecStartPost=-"'"$QA_TREE"$'/dev-start.sh" sync-jwt\nTimeoutStartSec=240'
   [[ "$service" == frontend-* ]] && extra="TimeoutStartSec=300"
-  if [ "$service" = ds-demo ]; then
+  if [ "$service" = cui-docs ]; then
     directory="$QA_TREE/apps/ui"
-    exec="/usr/bin/env pnpm run dev:ds-demo"
+    exec="/usr/bin/env pnpm run dev:cui-docs"
     extra="TimeoutStartSec=300"
   fi
   cat > "$UNIT_DIR/$(unit "$service")" 9>&- <<EOF_UNIT
@@ -172,6 +172,20 @@ RestartSec=5
 WantedBy=default.target
 EOF_DASHBOARD
 }
+remove_legacy_docs_units() {
+  local name file files=()
+  # Stop the legacy service before removing its unit and target.
+  for name in "$(target ds-demo)" "$(unit ds-demo)"; do
+    file="$UNIT_DIR/$name"
+    [ -e "$file" ] || [ -L "$file" ] || continue
+    run_mutation "$OVERSEER_SYSTEMCTL" --user stop "$name" || return 1
+    run_mutation "$OVERSEER_SYSTEMCTL" --user disable "$name" || return 1
+    files+=("$file")
+  done
+  [ ${#files[@]} -gt 0 ] || return 0
+  run_mutation rm -f -- "${files[@]}" || return 1
+  run_mutation "$OVERSEER_SYSTEMCTL" --user daemon-reload
+}
 install_units() {
   [ -x "$QA_TREE/dev-start.sh" ] || { echo "no dev-start.sh in $QA_TREE" >&2; return 1; }
   [ -f "$QA_TREE/.wt-qa-runtime" ] || { echo "$QA_TREE is not the QA runtime tree (.wt-qa-runtime missing)" >&2; return 1; }
@@ -181,8 +195,8 @@ install_units() {
   fi
   mkdir -p "$UNIT_DIR" 9>&-
   local service group wants
-  for service in "${APP_SERVICES[@]}" "${DS_SERVICES[@]}" "${OTHER_SERVICES[@]}"; do write_unit "$service"; done
-  for group in app ds-demo; do
+  for service in "${APP_SERVICES[@]}" "${DOCS_SERVICES[@]}" "${OTHER_SERVICES[@]}"; do write_unit "$service"; done
+  for group in app cui-docs; do
     wants=""
     while IFS= read -r service; do wants+=" $(unit "$service")"; done < <(services_for "$group")
     cat > "$UNIT_DIR/$(target "$group")" 9>&- <<EOF_TARGET
@@ -194,7 +208,7 @@ EOF_TARGET
   cat > "$UNIT_DIR/$(target all)" 9>&- <<EOF_ALL
 [Unit]
 Description=cl-strategy QA runtime stack
-Wants=$(target app) $(target ds-demo)
+Wants=$(target app) $(target cui-docs)
 EOF_ALL
   write_watchdog
   write_dashboard
@@ -203,10 +217,10 @@ EOF_ALL
 }
 ensure_units() {
   local service group
-  for group in app ds-demo all; do [ -f "$UNIT_DIR/$(target "$group")" ] || { install_units; return; }; done
+  for group in app cui-docs all; do [ -f "$UNIT_DIR/$(target "$group")" ] || { install_units; return; }; done
   [ -f "$UNIT_DIR/${PREFIX}watchdog.timer" ] || { install_units; return; }
   [ -f "$UNIT_DIR/${PREFIX}dashboard.service" ] || { install_units; return; }
-  for service in "${APP_SERVICES[@]}" "${DS_SERVICES[@]}"; do
+  for service in "${APP_SERVICES[@]}" "${DOCS_SERVICES[@]}"; do
     [ -f "$UNIT_DIR/$(unit "$service")" ] || { install_units; return; }
   done
 }
@@ -224,23 +238,23 @@ print(foreign_listeners(sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4],
 PY
     return
   fi
-  python3 - "$QA_TREE" "$stack" "$offset" "$mode" 9>&- <<'PY'
+  python3 - "$QA_TREE" "$stack" "$offset" "$mode" "$PREFIX" 9>&- <<'PY'
 import os, pathlib, sys
 qa, stack, offset = os.path.realpath(sys.argv[1]), sys.argv[2], int(sys.argv[3])
-mode = sys.argv[4]
+mode, prefix = sys.argv[4:]
 backend = ('functions', 'langgraph', 'backend')
 frontends = ('frontend-strategy', 'frontend-ri')
 selected = set((*backend, *frontends) if stack == 'app' and mode == 'adopt' else
-               backend if stack == 'app' else ('ds-demo',) if stack == 'ds-demo' else
-               (*backend, *frontends, 'ds-demo'))
+               backend if stack == 'app' else ('cui-docs',) if stack == 'cui-docs' else
+               (*backend, *frontends, 'cui-docs'))
 ports = {'functions': 7071 + 10*offset, 'langgraph': 2024 + 10*offset,
          'backend': 8000 + 10*offset, 'frontend-strategy': 5173 + 10*offset,
          'frontend-ri': 5174 + 10*offset}
-if 'ds-demo' in selected:
+if 'cui-docs' in selected:
     try:
         import json
-        project = pathlib.Path(qa) / 'apps/ui/apps/ds-demo/project.json'
-        ports['ds-demo'] = int(json.loads(project.read_text())['targets']['serve']['options']['port'])
+        project = pathlib.Path(qa) / 'apps/ui/apps/cui-docs/project.json'
+        ports['cui-docs'] = int(json.loads(project.read_text())['targets']['serve']['options']['port'])
     except (OSError, ValueError, KeyError, TypeError):
         pass
 
@@ -251,7 +265,10 @@ def proc(pid, name):
         return b''
 
 def under_unit(pid, service):
-    return f'cl-strategy-qa-{service}.service'.encode() in proc(pid, 'cgroup')
+    # A legacy QA docs unit is managed until it is replaced.
+    cgroup = proc(pid, 'cgroup')
+    return (f'{prefix}{service}.service'.encode() in cgroup
+            or service == 'cui-docs' and f'{prefix}ds-demo.service'.encode() in cgroup)
 
 found = set()
 pids = [p for p in os.listdir('/proc') if p.isdigit()]
@@ -275,9 +292,12 @@ for pid in pids:
         for service in names:
             if not under_unit(pid, service) and (mode == 'adopt' or reason == 'dev-start'):
                 found.add((service, pid, reason))
-    if 'ds-demo' in selected and cwd == os.path.join(qa, 'apps/ui') and 'ds-demo' in ' '.join(args):
-        if not under_unit(pid, 'ds-demo'):
-            found.add(('ds-demo', pid, 'serve'))
+    # Legacy terminal commands can still occupy the docs port.
+    if 'cui-docs' in selected and cwd == os.path.join(qa, 'apps/ui') and any(
+        name in arg for name in ('cui-docs', 'ds-demo') for arg in args
+    ):
+        if not under_unit(pid, 'cui-docs'):
+            found.add(('cui-docs', pid, 'serve'))
 
 # Match listening socket inodes to owning PIDs and their systemd cgroups.
 inodes = {}
@@ -376,7 +396,7 @@ def app_command(pid, service):
         'langgraph': ('langgraph dev', 'langgraph'),
         'frontend-strategy': ('nx serve strategy', 'dev:strategy'),
         'frontend-ri': ('nx serve ri', 'dev:ri'),
-        'ds-demo': ('ds-demo',),
+        'cui-docs': ('cui-docs', 'ds-demo'),  # Include legacy terminal commands during adoption.
     }
     return any(marker in args for marker in markers.get(service, ()))
 
@@ -1269,7 +1289,7 @@ heal() {
   if [ "$quiet" = false ]; then health || true; fi
   [ "$failed_any" -eq 0 ]
 }
-usage() { echo 'usage: qa-stack [up|down|restart|service-start|service-restart|status|health|heal|foreign|adopt|logs|install|dashboard|wait-probe] [service] [seconds] [--stack ds-demo|app|all] [--json|--quiet|--force|--yes|--no-block|-n N|-f] (heal syncs named callbacks)' >&2; }
+usage() { echo 'usage: qa-stack [up|down|restart|service-start|service-restart|status|health|heal|foreign|adopt|logs|install|dashboard|wait-probe] [service] [seconds] [--stack cui-docs|app|all] [--json|--quiet|--force|--yes|--no-block|-n N|-f] (heal syncs named callbacks)' >&2; }
 command="${1:-status}"; [ $# -eq 0 ] || shift
 stack=app; service=""; wait_limit=""; json=false; quiet=false; force=false; yes=false; follow=false; lines=80
 while [ $# -gt 0 ]; do
@@ -1291,7 +1311,13 @@ while [ $# -gt 0 ]; do
       shift ;;
   esac
 done
-case "$stack" in ds-demo|app|all) ;; *) usage; exit 2 ;; esac
+# Accept the legacy spelling without generating units under that name.
+if [ "$stack" = ds-demo ] || [ "$service" = ds-demo ]; then
+  echo 'qa-stack: ds-demo is now cui-docs' >&2
+  [ "$stack" != ds-demo ] || stack=cui-docs
+  [ "$service" != ds-demo ] || service=cui-docs
+fi
+case "$stack" in cui-docs|app|all) ;; *) usage; exit 2 ;; esac
 case "$command" in up|down|restart|service-start|service-restart|status|health|heal|foreign|adopt|logs|install|dashboard|wait-probe) ;; *) usage; exit 2 ;; esac
 case "$command" in restart|logs|wait-probe|service-start|service-restart) ;; *) [ -z "$service" ] || { usage; exit 2; } ;; esac
 [ "$command" != service-start ] && [ "$command" != service-restart ] || [ -n "$service" ] || { usage; exit 2; }
@@ -1304,7 +1330,10 @@ if [ "$command" = wait-probe ]; then
 fi
 case "$command" in
   service-start|service-restart) service_control "$command" "$service" ;;
-  install) install_units ;;
+  install)
+    acquire_lock
+    install_units
+    remove_legacy_docs_units ;;
   dashboard)
     echo "http://localhost:${QA_DASHBOARD_PORT:-5100}"
     printf 'unit       %s\n' "$(read_systemctl --user is-active "${PREFIX}dashboard.service" 2>/dev/null || true)" ;;
@@ -1401,6 +1430,7 @@ case "$command" in
     stray=$(foreign_listeners "$stack")
     [ -z "$stray" ] || { echo "REFUSED: selected QA service runs outside systemd: $stray" >&2; exit 1; }
     ensure_units
+    if [ "$stack" != app ]; then remove_legacy_docs_units; fi
     if [ "$stack" = app ] || [ "$stack" = all ]; then
       if dry; then echo "dry-run touch $INTENT"; else mkdir -p "$STATE_DIR" 9>&-; touch "$INTENT" 9>&-; fi
       run_mutation "$OVERSEER_SYSTEMCTL" --user enable --now "${PREFIX}watchdog.timer"
@@ -1426,6 +1456,7 @@ case "$command" in
       if dry; then echo "dry-run rm $INTENT"; else rm -f "$INTENT" 9>&-; fi
       run_mutation "$OVERSEER_SYSTEMCTL" --user stop "${PREFIX}watchdog.timer" || result=1
     fi
+    if [ "$stack" != app ]; then remove_legacy_docs_units || result=1; fi
     for group in $(groups_for "$stack"); do
       run_mutation "$OVERSEER_SYSTEMCTL" --user stop "$(target "$group")" || result=1
       while IFS= read -r name; do
@@ -1442,6 +1473,10 @@ case "$command" in
     stray=$(foreign_listeners "$stack")
     if [ -n "$service" ]; then stray=$(printf '%s\n' "$stray" | grep -F "($service;" || true); fi
     [ -z "$stray" ] || { echo "REFUSED: selected QA service runs outside systemd: $stray" >&2; exit 1; }
+    if [ "$stack" != app ] && { [ -z "$service" ] || [ "$service" = cui-docs ]; }; then
+      ensure_units
+      remove_legacy_docs_units
+    fi
     result=0
     if [ -n "$service" ]; then
       if shared_external_ready "$service"; then

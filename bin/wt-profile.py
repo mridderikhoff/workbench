@@ -8,14 +8,19 @@ import re
 import sys
 
 BUILTINS = {
-    'ds-demo': dict(label='DS demo', portBase=5175, cwd='apps/ui', command='pnpm exec nx serve ds-demo --port {port}', urlPath='/', backend=False),
+    'cui-docs': dict(label='CUI docs', portBase=5175, cwd='apps/ui', command='pnpm exec nx serve cui-docs --port {port}', urlPath='/', backend=False),
     'ri': dict(label='RI', portBase=5174, cwd='apps/ui', command='CI=true PORT_OFFSET={offset} pnpm exec nx serve ri --port {port}', urlPath='/{tenant}/ri/', backend=True),
     'strategy': dict(label='Strategy', portBase=5173, cwd='apps/ui', command='CI=true PORT_OFFSET={offset} pnpm exec nx serve strategy --port {port}', urlPath='/{tenant}', backend=True),
 }
 
 
 FALLBACK = dict(name='cl-strategy', baseBranch='develop', deps=[], nodeModules='apps/ui',
-                backend=True, nxSharedCache=True, defaultApps=['ds-demo', 'ri'], apps=BUILTINS)
+                backend=True, nxSharedCache=True, defaultApps=['cui-docs', 'ri'], apps=BUILTINS)
+
+
+def app_name(repo, name):
+    """Resolve the legacy cl-strategy app name."""
+    return 'cui-docs' if repo == 'cl-strategy' and name == 'ds-demo' else name
 
 
 def profile_dir():
@@ -89,7 +94,8 @@ def read_profile(file):
             raise ValueError('apps must be a nonempty object')
         for name, app in data['apps'].items():
             safe_string(name, 'app name')
-            if (name in BUILTINS and data['name'] != 'cl-strategy') or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,31}', name):
+            # Keep the legacy built-in name reserved as a cl-strategy alias.
+            if (name in (*BUILTINS, 'ds-demo') and data['name'] != 'cl-strategy') or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,31}', name):
                 raise ValueError(f'invalid or built-in app name: {name}')
             if not isinstance(app, dict) or any(k not in app for k in ('label', 'portBase', 'cwd', 'command', 'urlPath', 'backend')):
                 raise ValueError(f'{name}: missing app fields')
@@ -102,6 +108,15 @@ def read_profile(file):
                 raise ValueError(f'{name}: invalid label or portBase')
             if not isinstance(app['command'], str) or '{port}' not in app['command'] or not isinstance(app['urlPath'], str) or not app['urlPath'].startswith('/') or type(app['backend']) is not bool:
                 raise ValueError(f'{name}: invalid command, urlPath or backend')
+        # Legacy local cl-strategy profiles may still declare the old app.
+        if data['name'] == 'cl-strategy' and 'ds-demo' in data['apps']:
+            old = data['apps'].pop('ds-demo')
+            if old['command'] == 'pnpm exec nx serve ds-demo --port {port}':
+                old['command'] = BUILTINS['cui-docs']['command']
+            if old['label'] == 'DS demo':
+                old['label'] = BUILTINS['cui-docs']['label']
+            data['apps'].setdefault('cui-docs', old)
+        data['defaultApps'] = list(dict.fromkeys(app_name(data['name'], app) for app in data['defaultApps']))
         if any(app not in data['apps'] for app in data['defaultApps']):
             raise ValueError('defaultApps contains an unknown app')
         return data
@@ -163,10 +178,11 @@ if __name__ == '__main__':
         elif action == 'apps': print(' '.join(data['apps']))
         elif action == 'defaultApps': print(' '.join(data['defaultApps']))
         elif action == 'deps': print('\n'.join(data['deps']))
-        elif action == 'app':
-            app = data['apps'].get(sys.argv[3])
+        elif action in ('app', 'appName'):
+            name = app_name(data['name'], sys.argv[3])
+            app = data['apps'].get(name)
             if app is None: raise ValueError(f"{data['name']} apps: {', '.join(data['apps'])}; unknown app {sys.argv[3]}")
-            value = app[sys.argv[4]]
+            value = name if action == 'appName' else app[sys.argv[4]]
             print(str(value).lower() if type(value) is bool else value)
         else:
             value = data[action]

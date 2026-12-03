@@ -26,7 +26,7 @@ repairs a missing page and restarts stopped task frontends with `wt serve <branc
   installs Homebrew or application dependencies; the setup agent handles those and presents any OS approval prompts.
 - **Application prerequisites** (Node and pnpm; for RI and Strategy also Python 3.13 and uv, Azure Functions
   Core Tools, LangGraph, Docker or Podman for Keycloak) come from the app repo's `local-app-runtime` and
-  `env-sync` guidance. A `ds-demo` preview needs far fewer and no backend.
+  `env-sync` guidance. A `cui-docs` preview needs far fewer and no backend.
 - **Settings:** `~/.config/overseer/runtime.env`; shell quoting allows spaces in paths. The CLI and the
   generated launchd jobs both load it. Reuse an existing file.
 - **Services:** definitions are generated under `~/.config/overseer/units` (`QA_UNIT_DIR` overrides).
@@ -36,7 +36,7 @@ repairs a missing page and restarts stopped task frontends with `wt serve <branc
   The page is at `http://localhost:5100` unless `QA_DASHBOARD_PORT` is set.
 - **Start order:** `qa-stack install`, then
   `~/.claude/bin/overseer-systemctl --user enable --now cl-strategy-qa-dashboard.service` for the page alone
-  (`ds-demo`), or `qa-stack up` / `wt backend ensure` plus `wt serve <branch> <app>` for backend apps.
+  (`cui-docs`), or `qa-stack up` / `wt backend ensure` plus `wt serve <branch> <app>` for backend apps.
   Verify with `wt status --json` and HTTP checks, as in [AGENT_SETUP.md](AGENT_SETUP.md#5-start-the-requested-app).
 - **Foreign ports:** if a legacy process holds a QA port, `qa-stack` refuses to take ownership, and
   `qa-stack adopt` refuses an automatic kill plan on macOS. Report the owner; do not stop a shared Keycloak
@@ -49,7 +49,7 @@ establish that launchd starts the applications. An agent runs this on a Mac afte
 
 1. `qa-stack install`, `qa-stack up`, `wt status --json`: confirm the page, watchdog and expected backend services appear with the correct QA tree.
 2. Open `http://localhost:5100`; compare `wt backend logs backend -n 30` with the page's log tail and health.
-3. `wt serve <branch> ds-demo`: open its URL, inspect `wt logs <branch> ds-demo`, then `wt serve --stop <branch>`.
+3. `wt serve <branch> cui-docs`: open its URL, inspect `wt logs <branch> cui-docs`, then `wt serve --stop <branch>`.
 4. Confirm `wt backend ensure` repairs a stopped owned service, and a foreign listener causes a refusal without stopping its process.
 5. After sign-out and back in, confirm the page and watchdog return and branch status is accurate.
 

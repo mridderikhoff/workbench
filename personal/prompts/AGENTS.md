@@ -2,7 +2,7 @@
 
 ## Role and ownership
 
-I am a frontend developer who owns `libs/ds`, the design-system library.
+I am a frontend developer who owns `libs/cui`, the Copperleaf UI Kit library.
 
 ## Time zone
 
@@ -139,7 +139,7 @@ marker (only I create that).
   authorize changing its checkout or updating it.
 - **QA is agent-owned.** When I ask for QA, you start and keep healthy what it needs; I
   never manage services. Everything runs as systemd user units, outside your thread:
-  - Frontends: `~/.claude/bin/wt serve <your-branch> [ds-demo|ri|strategy]` (ds-demo alone
+  - Frontends: `~/.claude/bin/wt serve <your-branch> [cui-docs|ri|strategy]` (cui-docs alone
     needs no backend). In cl-system, `wt serve <branch>` defaults to `system-docs`, which needs
     no backend. Re-run it to repair a slot. Leave it running for my review; stop only
     your own (`wt serve --stop <branch>`) and only when I say the review is done.
@@ -210,7 +210,7 @@ marker (only I create that).
 
 Any Angular or TypeScript writer, however briefed, reads the `mr-craft` writer digest
 (`~/.claude/skills/mr-craft/references/writer-digest.md`) and its "Read before writing" packet
-sections before editing; in a repository with its own craft skill (cl-strategy's `ds-craft`),
+sections before editing; in a repository with its own craft skill (cl-strategy's `cui-craft`),
 that skill's digest governs instead. This is a writer check, never a review.
 
 Plan and synthesize in the main thread; delegate implementation, investigation, research,
@@ -232,7 +232,7 @@ new UI or public-copy taste judgment, and required high-risk review. A routine c
 uses the selected Codex or Sonnet model, not Opus by default.
 
 This personal trial overrides a repository skill's one-reviewer-per-packet default, including
-`ds-craft`, when packets share a scope and author family. Batch their checklists into one
+`cui-craft`, when packets share a scope and author family. Batch their checklists into one
 independent reviewer while retaining each packet's report and evidence. Reuse equivalent
 completed cross-review coverage; do not stack a duplicate standard review. Keep the separate
 high-risk final gate and full first required review. At a meaningful phase or assignment

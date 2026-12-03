@@ -137,12 +137,20 @@
     }
   },
   {
-    "name": "ds-design",
-    "source": "~/.agents/skills/ds-design",
+    "name": "mr-design",
+    "source": "~/.agents/skills/mr-design",
     "clients": [
       "claude",
       "agents",
       "codex"
+    ],
+    "upstream": [
+      {
+        "repository": "cl-strategy",
+        "path": "apps/ui/libs/cui-design-kit/skill/cui-design",
+        "ref": "6333649be",
+        "relationship": "derived; personal fork"
+      }
     ]
   },
   {
@@ -156,7 +164,8 @@
     "upstream": [
       {
         "repository": "cl-strategy",
-        "path": ".agents/skills/ds-craft",
+        "path": ".agents/skills/cui-craft",
+        "formerPath": ".agents/skills/ds-craft",
         "ref": "bece370fc",
         "relationship": "derived; repo-neutral fork"
       },

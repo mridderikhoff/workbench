@@ -42,7 +42,7 @@
 - **Standard**: a normal feature or fix. One independent cross-review by the other model family.
 - **High-risk**: auth, data migrations, public API, concurrency, or anything the user flags. Cross-review, then a separate independent Opus final gate.
 
-Before a standard or high-risk implementation, make sure a baseline exists: a clean `git status`, or outside git (or with unrelated uncommitted changes) a snapshot copy of the files. After it, apply the `cross-review` skill, whoever wrote the code. Reuse an equivalent independent cross-review already completed by `ds-craft`; do not stack a duplicate standard review.
+Before a standard or high-risk implementation, make sure a baseline exists: a clean `git status`, or outside git (or with unrelated uncommitted changes) a snapshot copy of the files. After it, apply the `cross-review` skill, whoever wrote the code. Reuse an equivalent independent cross-review already completed by `cui-craft`; do not stack a duplicate standard review.
 
 ### Routing (this table is the rule)
 | role | model |

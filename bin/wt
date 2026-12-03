@@ -889,7 +889,7 @@ port_listening() {
 }
 
 serve_state_load() {
-  local file="$1" key value
+  local file="$1" key value app apps=()
   SERVE_BRANCH= SERVE_PATH= SERVE_TAB= SERVE_APPS= SERVE_UNITS= SERVE_KC= SERVE_REPO=cl-strategy
   [ -f "$file" ] || return 1
   [ -r "$file" ] || return 1
@@ -905,6 +905,14 @@ serve_state_load() {
       repo) SERVE_REPO="$value" ;;
     esac
   done <"$file" || return 1
+  if [ "$SERVE_REPO" = cl-strategy ]; then
+    # Legacy slots keep their actual unit names for reads until re-served.
+    for app in $SERVE_APPS; do
+      [ "$app" != ds-demo ] || app=cui-docs
+      case " ${apps[*]} " in *" $app "*) ;; *) apps+=("$app") ;; esac
+    done
+    SERVE_APPS="${apps[*]}"
+  fi
 }
 
 serve_slot_live() {
@@ -1007,6 +1015,17 @@ serve_command() {
 }
 
 serve_unit() { echo "cl-strategy-serve-$1-$2.service"; }
+saved_serve_unit_app() {
+  local app="$1"
+  # Follow the legacy unit's journal and service state until it is replaced.
+  if [ "$app" = cui-docs ]; then
+    case " $SERVE_UNITS " in
+      *' cui-docs '*) ;;
+      *' ds-demo '*) app=ds-demo ;;
+    esac
+  fi
+  echo "$app"
+}
 serve_unit_dir() { if [ "$OVERSEER_MACOS" = 1 ]; then echo "${QA_UNIT_DIR:-$HOME/.config/overseer/units}"; else echo "${QA_UNIT_DIR:-$HOME/.config/systemd/user}"; fi; }
 serve_unit_state() { "$OVERSEER_SYSTEMCTL" --user is-active "$(serve_unit "$1" "$2")" 2>/dev/null || echo unknown; }
 serve_http_ready() {
@@ -1101,7 +1120,7 @@ EOF_UNIT
   return 0
 }
 serve_remove_slot() {
-  local slot="$1" app file dir changed=0 tab= had_state=0 port live=
+  local slot="$1" app file dir changed=0 tab= had_state=0 live= keep_state=0
   dir=$(serve_unit_dir)
   if serve_state_load "$(serve_state_dir)/slot-$slot"; then
     had_state=1
@@ -1128,15 +1147,20 @@ serve_remove_slot() {
     fi
   fi
   for file in "$dir"/cl-strategy-serve-"$slot"-*.service; do
-    [ -f "$file" ] || continue
+    [ -f "$file" ] || [ -L "$file" ] || continue
     wt_systemctl stop "${file##*/}" || return 1
     app=${file##*/cl-strategy-serve-$slot-}; app=${app%.service}
-    rm -f -- "$file" || return 1
-    rm -f -- "$(serve_state_dir)/command-$slot-$app.sh"
+    if [ "$app" = ds-demo ]; then
+      # A dry run previews legacy unit removal and leaves its record usable.
+      wt_run_mutating rm -f -- "$file" "$(serve_state_dir)/command-$slot-$app.sh" || return 1
+      [ "${WT_DRY_RUN:-0}" != 1 ] || keep_state=1
+    else
+      rm -f -- "$file" "$(serve_state_dir)/command-$slot-$app.sh" || return 1
+    fi
     changed=1
   done
-  [ "$had_state" = 0 ] || rm -f -- "$(serve_state_dir)/slot-$slot"
-  [ "$changed" = 1 ] && wt_systemctl daemon-reload
+  if [ "$had_state" = 1 ] && [ "$keep_state" = 0 ]; then rm -f -- "$(serve_state_dir)/slot-$slot" || return 1; fi
+  if [ "$changed" = 1 ]; then wt_systemctl daemon-reload || return 1; fi
   return 0
 }
 serve_prune_orphans() {
@@ -1174,7 +1198,7 @@ serve_print_slot() {
   echo "worktree   $SERVE_PATH"
   for app in $SERVE_APPS; do
     port=$(serve_port "$slot" "$app" "$SERVE_PATH")
-    state=$(serve_unit_state "$slot" "$app")
+    state=$(serve_unit_state "$slot" "$(saved_serve_unit_app "$app")")
     if serve_http_ready "$port"; then echo "app        $app $state HTTP ready"; else echo "app        $app $state HTTP not ready"; fi
   done
   serve_urls "$slot" "$SERVE_APPS" "$SERVE_BRANCH"
@@ -1321,7 +1345,7 @@ cmd_serve_locked() {
 
 # Start one saved slot without pruning unrelated records or orphan units.
 serve_start_locked() {
-  local pin="$1" offset="$2" slot file branch path app port free= occupied state_dir existing=0 needs_reload=0 needs_ri=0 host kc= main repo_name node_modules source_root defaults
+  local pin="$1" offset="$2" slot file branch path app port free= occupied state_dir existing=0 needs_reload=0 needs_ri=0 host kc= main repo_name node_modules source_root defaults legacy_unit=
   local chosen=() merged=() candidates=() changed_apps=() kc_addresses=() default_apps=() seen=' '
   shift 2
   state_dir=$(serve_state_dir)
@@ -1371,7 +1395,7 @@ serve_start_locked() {
   fi
   [ $# -le 3 ] || { echo 'serve      at most three apps' >&2; return 1; }
   for app in "$@"; do
-    profile "$source_root" app "$app" label >/dev/null || return 1
+    app=$(profile "$source_root" appName "$app") || return 1
     [ "$(serve_app_backend "$path" "$app")" != true ] || needs_ri=1
     case "$seen" in *" $app "*) echo "serve      duplicate app: $app" >&2; return 1 ;; esac
     seen="$seen$app "; chosen+=("$app")
@@ -1441,12 +1465,24 @@ serve_start_locked() {
       changed_apps+=("$app")
     fi
   done
-  [ "$needs_reload" = 1 ] && wt_systemctl daemon-reload
+  # The legacy unit has the same port and must stop before the new one starts.
+  if [ "$repo_name" = cl-strategy ] && [[ " ${merged[*]} " == *" cui-docs "* ]]; then
+    legacy_unit="$(serve_unit_dir)/$(serve_unit "$free" ds-demo)"
+    if [ -e "$legacy_unit" ] || [ -L "$legacy_unit" ]; then
+      wt_systemctl stop "${legacy_unit##*/}" || return 1
+      wt_run_mutating rm -f -- "$legacy_unit" "$state_dir/command-$free-ds-demo.sh" || return 1
+      needs_reload=1
+    fi
+  fi
+  if [ "$needs_reload" = 1 ]; then wt_systemctl daemon-reload || return 1; fi
   for app in "${merged[@]}"; do
     if [[ " ${changed_apps[*]} " == *" $app "* ]] || [ "$(serve_unit_state "$free" "$app")" != active ]; then
       wt_systemctl restart "$(serve_unit "$free" "$app")" || return 1
     fi
   done
+  if [ "${WT_DRY_RUN:-0}" = 1 ] && [ -n "$legacy_unit" ] && { [ -e "$legacy_unit" ] || [ -L "$legacy_unit" ]; }; then
+    return 0
+  fi
   host=$(serve_host "$branch")
   if [ "$repo_name" = cl-strategy ]; then
     for app in "${merged[@]}"; do
@@ -1481,6 +1517,10 @@ cmd_serve() {
       defaults=$(tree_profile "$path" defaultApps) || return 1
       read -r -a apps <<<"$defaults"
     else apps=("${@:2}"); fi
+    # Announce the legacy CLI spelling once per request.
+    if [[ " ${apps[*]} " == *" ds-demo "* ]] && [ "$(tree_profile "$path" name)" = cl-strategy ]; then
+      echo 'wt: ds-demo is now cui-docs' >&2
+    fi
     for app in "${apps[@]}"; do
       tree_profile "$path" app "$app" label >/dev/null || return 1
       [ "$(serve_app_backend "$path" "$app")" != true ] || needs_backend=1
@@ -1514,9 +1554,11 @@ cmd_logs() {
     slot="$MATCH_SLOT"
     file="$(serve_state_dir)/slot-$slot"
     serve_state_load "$file" || return 1
+    # Accept legacy log selectors while following the unit recorded by the slot.
+    if [ "$SERVE_REPO" = cl-strategy ] && [ "$app" = ds-demo ]; then app=cui-docs; fi
     for item in $SERVE_APPS; do
       [ -n "$app" ] && [ "$item" != "$app" ] && continue
-      units+=(-u "$(serve_unit "$slot" "$item")")
+      units+=(-u "$(serve_unit "$slot" "$(saved_serve_unit_app "$item")")")
     done
     [ ${#units[@]} -gt 0 ] || { echo 'logs      app not in slot' >&2; return 1; }
     if [ "$follow" = 1 ]; then "$OVERSEER_JOURNALCTL" --user "${units[@]}" -n "$count" -f; else "$OVERSEER_JOURNALCTL" --user "${units[@]}" -n "$count" --no-pager; fi
@@ -2090,7 +2132,10 @@ def slot_data(slot, file):
     if not path: errors.append('missing path')
     elif not pathlib.Path(path).is_dir(): errors.append('worktree missing')
     if not fields.get('units'): errors.append('legacy slot without systemd units')
-    apps = fields.get('apps', '').split()
+    # Legacy records display the canonical app while tracking the saved unit.
+    apps = list(dict.fromkeys(profile_module.app_name(item['repo'], app)
+                              for app in fields.get('apps', '').split()))
+    units = fields.get('units', '').split()
     kc = fields.get('kc', '').split()
     if not apps: errors.append('missing apps')
     for app in apps:
@@ -2105,9 +2150,12 @@ def slot_data(slot, file):
         name = re.sub(r'-+', '-', re.sub(r'[^a-z0-9-]', '-', branch.rsplit('/', 1)[-1].lower())).strip('-')[:63].rstrip('-')
         named = f'{name}.localhost' if name else 'localhost'
         if config['name'] != 'cl-strategy' or app not in ('ri', 'strategy') or f'{named}:{port}' in kc: host = named
+        # A legacy slot reports the canonical app while reading its existing unit.
+        unit_app = 'ds-demo' if app == 'cui-docs' and 'ds-demo' in units and app not in units else app
         item['apps'].append({'app': app, 'label': settings['label'], 'backend': settings['backend'], 'slot': slot, 'port': port, 'url': f'http://{host}:{port}{suffix}',
-                             'unitState': unit_state(slot, app) if fields.get('units') else 'legacy',
-                             'startedAt': unit_started(slot, app) if fields.get('units') else None,
+                             'unitState': unit_state(slot, unit_app) if units else 'legacy',
+                             'startedAt': unit_started(slot, unit_app) if units else None,
+                             '_unitApp': unit_app,
                              'httpReady': False})
     if path and pathlib.Path(path).is_dir(): item['head'] = git_head(path)
     if errors: item['error'] = '; '.join(dict.fromkeys(errors))
@@ -2115,10 +2163,10 @@ def slot_data(slot, file):
 
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
 
-def build_state(slot, app):
+def build_state(slot, app, unit_app):
     """Latest dev-server build outcome from its journal: ok, failed (with the first error), or building."""
     try:
-        result = subprocess.run([os.environ.get('OVERSEER_JOURNALCTL', 'journalctl'), '--user', '-u', f'cl-strategy-serve-{slot}-{app}.service',
+        result = subprocess.run([os.environ.get('OVERSEER_JOURNALCTL', 'journalctl'), '--user', '-u', f'cl-strategy-serve-{slot}-{unit_app}.service',
                                  '-n', '600', '--no-pager', '-o', 'cat'],
                                 capture_output=True, text=True, timeout=3)
     except (OSError, subprocess.TimeoutExpired):
@@ -2128,7 +2176,7 @@ def build_state(slot, app):
         line = lines[index]
         if 'Changes detected. Rebuilding' in line:
             return {'state': 'building'}
-        if app not in ('ds-demo', 'ri', 'strategy'):
+        if app not in ('cui-docs', 'ri', 'strategy'):
             if 'Compiled successfully' in line or 'compiled successfully' in line:
                 return {'state': 'ok'}
             if 'Failed to compile' in line or 'ERROR in' in line:
@@ -2153,13 +2201,14 @@ def listening_ports():
 LISTENING = None if 'WT_STUB_PORTS' in os.environ else listening_ports()
 
 def check(app):
+    unit_app = app.pop('_unitApp')
     if 'WT_STUB_PORTS' in os.environ:
         app['httpReady'] = str(app['port']) in os.environ['WT_STUB_PORTS'].split()
         return
     # A closed port can hang until the timeout on WSL instead of refusing.
     if LISTENING is not None and str(app['port']) not in LISTENING:
         if app.get('unitState') not in (None, 'legacy'):
-            app['build'] = build_state(app['slot'], app['app'])
+            app['build'] = build_state(app['slot'], app['app'], unit_app)
         return
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{app['port']}/", timeout=2) as response:
@@ -2167,7 +2216,7 @@ def check(app):
     except Exception:
         pass
     if app.get('unitState') not in (None, 'legacy'):
-        app['build'] = build_state(app['slot'], app['app'])
+        app['build'] = build_state(app['slot'], app['app'], unit_app)
 
 h = health_data()
 o = int(os.environ['WT_STATUS_OFFSET'])
@@ -2467,7 +2516,7 @@ wt ship <branch> [--ready]            push, open a draft PR (--ready: not draft)
                                       no local gates — PR CI is the gate
 wt qa [branch|commit]                 attach QA code, restart and probe app services
                                       (no argument: status)
-wt serve [branch] [ds-demo|ri|strategy…]
+wt serve [branch] [cui-docs|ri|strategy…]
                                       task frontends; apps default from repo profile
 wt serve --stop <branch> [<branch>...] stop one or more frontend slots
 wt serve --stop-stale [--dry-run] [--repo <name>]
@@ -2493,7 +2542,7 @@ wt verify → wt ship → manual QA → PR merges → wt sync.
 The QA runtime tree (marker file .wt-qa-runtime, e.g. ~/cl-strategy-qa) runs
 the shared backend under systemd. wt backend ensure starts and heals it;
 wt backend update pins the tree to origin/develop. Task frontends run from
-their own worktrees under systemd via wt serve (default: ds-demo ri).
+their own worktrees under systemd via wt serve (default: cui-docs ri).
 
 A new worktree has no node_modules, so nx/vitest and scripts importing
 typescript cannot run in it; `--deps` (or `wt deps` later) installs per

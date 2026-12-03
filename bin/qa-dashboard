@@ -20,16 +20,27 @@ TIMEOUT_SECONDS = 45
 ACTION_TIMEOUT_SECONDS = 15 * 60
 ACTION_TAIL_LINES = 40
 BACKEND_ACTIONS = ("update", "heal", "ensure")
-# The apps `wt serve` accepts. Slots 6-9 serve ds-demo only.
-KNOWN_APPS = ("ds-demo", "ri", "strategy")
+# The apps `wt serve` accepts. Slots 6-9 serve cui-docs only.
+KNOWN_APPS = ("cui-docs", "ri", "strategy")
+_legacy_apps_noted = False
+
+
+def canonical_app(name):
+    """Resolve the legacy name in config and requests from older dashboard tabs."""
+    return "cui-docs" if name == "ds-demo" else name
 
 
 def managed_apps(value=None):
-    """The apps this machine manages, in display order: WT_APPS (space-separated, default "ri ds-demo"), keeping only
+    """The apps this machine manages, in display order: WT_APPS (space-separated, default "ri cui-docs"), keeping only
     apps `wt serve` accepts, each once."""
-    names = (os.environ.get("WT_APPS") if value is None else value) or "ri ds-demo"
+    global _legacy_apps_noted
+    names = ((os.environ.get("WT_APPS") if value is None else value) or "ri cui-docs").split()
+    # Report the legacy setting once, even if several requests read it.
+    if "ds-demo" in names and not _legacy_apps_noted:
+        _legacy_apps_noted = True
+        print("qa-dashboard: WT_APPS ds-demo is now cui-docs", file=sys.stderr)
     out = []
-    for name in names.split():
+    for name in map(canonical_app, names):
         if name in KNOWN_APPS and name not in out:
             out.append(name)
     return tuple(out)
@@ -3212,11 +3223,11 @@ var QA_DESK=(function(){
 <script>
 "use strict";
 var INITIAL=/*INITIAL*/null/*END*/;
-var APP_NAMES={ri:"RI","ds-demo":"ds-demo",strategy:"Strategy"};
+var APP_NAMES={ri:"RI","cui-docs":"CUI docs",strategy:"Strategy"};
 function appName(a){return a&&a.label||APP_NAMES[a&&a.app]||a&&a.app||"app"}
 function availableApps(s){
   if(Array.isArray(s.availableApps))return s.availableApps.filter(function(a){return a&&typeof a.app==="string"});
-  return SERVE_APPS.filter(function(app){return app==="ds-demo"||Number(s.slot)<6}).map(function(app){return{app:app,label:APP_NAMES[app]||app,backend:app!=="ds-demo"}});
+  return SERVE_APPS.filter(function(app){return app==="cui-docs"||Number(s.slot)<6}).map(function(app){return{app:app,label:APP_NAMES[app]||app,backend:app!=="cui-docs"}});
 }
 function slotNeedsBackend(s){return s.repoBackend===true||s.repoBackend==null&&(!s.repo||s.repo==="cl-strategy")}
 var tenantInput=document.getElementById("tenant");
@@ -3482,8 +3493,8 @@ function moduleShell(s){
   return'<span class="module" aria-hidden="true"><i class="led tone-'+tone+(busy?" busy":"")+'"></i><i class="lamps tone-'+tone+(busy?" busy":"")+'">'+lamps+'</i>'+fasteners+'</span>';
 }
 // The apps this machine manages, in display order (WT_APPS, set by the server when it renders the page). Start keys offer
-// the ones a session does not serve yet (slots 6-9 serve ds-demo only), and a session's app pills follow this order.
-var SERVE_APPS=/*APPS*/null/*END*/||["ri","ds-demo"];
+// the ones a session does not serve yet (slots 6-9 serve cui-docs only), and a session's app pills follow this order.
+var SERVE_APPS=/*APPS*/null/*END*/||["ri","cui-docs"];
 // A session's keys, like a physical panel: each managed app has a fixed position in SERVE_APPS order, holding its running
 // pill or, when it is off, its start key; running apps outside the list follow. Returns {app} for a pill, {start} for a key.
 function keyOrder(s){
@@ -5205,15 +5216,15 @@ def handle_slot_start(runner, body, headers, port, sessions, apps=None):
     if not same_origin(headers, port):
         return 403, {"error": "forbidden"}
     branch = body.get("branch") if isinstance(body, dict) else None
-    app = body.get("app") if isinstance(body, dict) else None
+    app = canonical_app(body.get("app")) if isinstance(body, dict) else None
     if not isinstance(branch, str) or branch not in sessions or branch.startswith("-"):
         return 400, {"error": "unknown branch"}
     session = sessions[branch]
     slot, running = session[:2]
     available = session[2] if len(session) > 2 else {name for name in (managed_apps() if apps is None else apps)
-                                                     if name == "ds-demo" or slot < 6}
-    if len(session) == 2 and isinstance(app, str) and app in (managed_apps() if apps is None else apps) and app != "ds-demo" and slot >= 6:
-        return 400, {"error": f"slot {slot} serves ds-demo only"}
+                                                     if name == "cui-docs" or slot < 6}
+    if len(session) == 2 and isinstance(app, str) and app in (managed_apps() if apps is None else apps) and app != "cui-docs" and slot >= 6:
+        return 400, {"error": f"slot {slot} serves CUI docs only"}
     if not isinstance(app, str) or app not in available:
         return 400, {"error": "unknown app"}
     if app in running:
@@ -5367,6 +5378,7 @@ def main():
     parser.add_argument("--render-once", action="store_true", help="print the HTML for the current status and exit")
     parser.add_argument("--status-file", help="read status JSON from this file instead of running wt")
     args = parser.parse_args()
+    managed_apps()
     source = StatusSource(args.status_file)
     if args.render_once:
         try:

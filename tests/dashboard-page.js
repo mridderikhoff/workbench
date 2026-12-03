@@ -147,12 +147,13 @@ test("stored Neon and Clear Plastic picks open Y2K, and Y2K draws no screws", ()
 
 test("start keys cover only the managed apps, and app pills follow their order with others after", () => {
   const p = page({ fetch: () => new Promise(() => {}) });
-  assert.deepStrictEqual(plain(p.run("SERVE_APPS")), ["ri", "ds-demo"]);
-  assert.deepStrictEqual(plain(p.run("startableApps({slot:3,branch:'b',apps:[]})")), ["ri", "ds-demo"]);
-  assert.deepStrictEqual(plain(p.run("appOrder([{app:'strategy'},{app:'ds-demo'},{app:'ri'}]).map(function(a){return a.app})")), ["ri", "ds-demo", "strategy"]);
+  assert.deepStrictEqual(plain(p.run("SERVE_APPS")), ["ri", "cui-docs"]);
+  assert.deepStrictEqual(plain(p.run("startableApps({slot:3,branch:'b',apps:[]})")), ["ri", "cui-docs"]);
+  assert.strictEqual(p.run("appName({app:'cui-docs'})"), "CUI docs");
+  assert.deepStrictEqual(plain(p.run("appOrder([{app:'strategy'},{app:'cui-docs'},{app:'ri'}]).map(function(a){return a.app})")), ["ri", "cui-docs", "strategy"]);
   const keys = slot => plain(p.run("keyOrder(" + JSON.stringify(slot) + ").map(function(k){return k.app?'pill:'+k.app.app:'start:'+k.start})"));
-  assert.deepStrictEqual(keys({ slot: 3, branch: "b", apps: [{ app: "ds-demo" }] }), ["start:ri", "pill:ds-demo"], "an off RI keeps the first position");
-  assert.deepStrictEqual(keys({ slot: 3, branch: "b", apps: [{ app: "strategy" }, { app: "ds-demo" }] }), ["start:ri", "pill:ds-demo", "pill:strategy"], "unmanaged running apps follow");
+  assert.deepStrictEqual(keys({ slot: 3, branch: "b", apps: [{ app: "cui-docs" }] }), ["start:ri", "pill:cui-docs"], "an off RI keeps the first position");
+  assert.deepStrictEqual(keys({ slot: 3, branch: "b", apps: [{ app: "strategy" }, { app: "cui-docs" }] }), ["start:ri", "pill:cui-docs", "pill:strategy"], "unmanaged running apps follow");
 });
 
 test("backend service lamps map each service to green, amber, red or unlit, with its plain state", () => {
@@ -335,7 +336,7 @@ test("a malformed first response stays unavailable and retrying, never a fake em
 test("sparse or unknown but well-formed snapshots are accepted and render", async () => {
   const sparse = {
     backend: { overall: "healthy", services: null, future: { x: 1 } },
-    slots: [{ slot: 2, branch: "b2", apps: null, mystery: [1] }, { slot: 3, branch: "b3", apps: [{ app: "ri", url: null, httpReady: true }, { app: "ds-demo", url: "http://x/", extra: 1 }] }, { slot: 4 }],
+    slots: [{ slot: 2, branch: "b2", apps: null, mystery: [1] }, { slot: 3, branch: "b3", apps: [{ app: "ri", url: null, httpReady: true }, { app: "cui-docs", url: "http://x/", extra: 1 }] }, { slot: 4 }],
     actions: { action: "heal", state: "ok", output: [] },
   };
   const p = page({ fetch: () => jsonResponse(sparse) });
@@ -534,7 +535,7 @@ test("each session offers to switch the backend to its branch, except the one al
   const snap = snapshot([{ slot: 2, branch: "feat/a", apps: [{ app: "ri" }], head: { sha: "aaa111" } },
                          { slot: 3, branch: "feat/b", apps: [{ app: "ri" }], head: { sha: "bbb222" } },
                          { slot: 4, branch: "feat/c", apps: [{ app: "ri" }], head: { sha: "ccc999" } },
-                         { slot: 5, branch: "feat/demo", repo: "cl-strategy", repoBackend: true, apps: [{ app: "ds-demo", backend: false }] },
+                         { slot: 5, branch: "feat/demo", repo: "cl-strategy", repoBackend: true, apps: [{ app: "cui-docs", backend: false }] },
                          { slot: 6, branch: "feat/docs", repo: "system-docs", repoBackend: false, apps: [{ app: "docs", backend: false }] }]);
   Object.assign(snap.backend, { branch: "feat/b", sha: "bbb222" });
   const p = page({ fetch: url => url === "/api/status" ? jsonResponse(snap) : jsonResponse({ actions: { action: "attach", target: "feat/a", state: "running", output: [] } }, true, 202) });
