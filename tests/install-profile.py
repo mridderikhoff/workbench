@@ -71,6 +71,7 @@ class InstallProfiles(unittest.TestCase):
 
     def test_personal_links_and_merges_preserving_local_config(self):
         self.write('.claude/settings.json', json.dumps({'env': {'KEEP_THIS': 'local'}, 'custom': True}))
+        self.write('.claude.json', json.dumps({'numStartups': 3, 'mcpServers': {'local': {'type': 'stdio', 'command': 'x'}}}))
         self.write('.codex/config.toml', 'model = "old"\n[mcp_servers.local]\nurl = "http://localhost:7777"\n[features]\nother = true\n[projects."/local"]\ntrust_level = "trusted"\n')
         self.install('--personal')
         for path in ['.claude/CLAUDE.md', '.codex/AGENTS.md', '.claude/hooks/block-inline-checkout-edits.py', '.claude/scripts/codex-run', '.codex/hooks.json', '.config/wt/profiles']:
@@ -92,6 +93,11 @@ class InstallProfiles(unittest.TestCase):
                     self.assertTrue(Path(command[1]).exists(), hook['command'])
         config = tomllib.loads((self.home / '.codex/config.toml').read_text())
         self.assertEqual(config['mcp_servers']['local']['url'], 'http://localhost:7777')
+        self.assertTrue(config['mcp_servers']['aom']['url'].endswith('/mcp'))
+        state = json.loads((self.home / '.claude.json').read_text())
+        self.assertEqual(state['numStartups'], 3)
+        self.assertEqual(state['mcpServers']['local']['command'], 'x')
+        self.assertEqual(state['mcpServers']['aom']['type'], 'http')
         self.assertTrue(config['features']['hooks'])
         self.assertTrue(config['features']['other'])
         self.assertEqual(config['projects']['/local']['trust_level'], 'trusted')

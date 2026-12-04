@@ -16,3 +16,7 @@ network_access = true
 
 [tui]
 status_line = ["model-with-reasoning", "context-used", "five-hour-limit", "git-branch"]
+
+[mcp_servers.aom]
+url = "https://ca-aom-cloud-dev-cus-api.blueflower-4aa57f4e.centralus.azurecontainerapps.io/mcp"
+startup_timeout_sec = 120

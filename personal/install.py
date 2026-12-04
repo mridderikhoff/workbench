@@ -25,9 +25,18 @@ def merge_dict(existing, preferences):
 def merge_toml(existing, preferences):
     """Replace only managed scalar preferences, preserving servers and project trust."""
     original = tomllib.loads(existing)
-    updates = {k: v for k, v in preferences.items() if not isinstance(v, dict)}
-    tables = {f'[{k}]': v for k, v in preferences.items() if isinstance(v, dict)}
-    managed = {'': updates, **tables}
+    tables = {}
+
+    def collect(prefix, values):
+        scalars = {k: v for k, v in values.items() if not isinstance(v, dict)}
+        if scalars or not prefix:
+            tables[f'[{prefix}]' if prefix else ''] = scalars
+        for key, value in values.items():
+            if isinstance(value, dict):
+                collect(f'{prefix}.{key}' if prefix else key, value)
+
+    collect('', preferences)
+    managed = tables
     seen = {name: set() for name in managed}
     visited = {''}
     section = ''
@@ -53,7 +62,7 @@ def merge_toml(existing, preferences):
         output.append(line if line.endswith('\n') else line + '\n')
     flush(section)
     for name in tables:
-        if name not in visited:
+        if name and name not in visited:
             output.append(f'\n{name}\n')
             flush(name)
     rendered = ''.join(output)
@@ -136,6 +145,15 @@ def main():
     settings_path = home / '.claude/settings.json'
     existing_settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
     content('.claude/settings.json', json.dumps(merge_dict(existing_settings, preferences), indent=2) + '\n')
+    # Claude reads user-scope MCP servers only from ~/.claude.json; replace just the managed entries.
+    claude_state_path = home / '.claude.json'
+    claude_state = json.loads(claude_state_path.read_text()) if claude_state_path.exists() else {}
+    servers = json.loads((kit / 'config/claude-mcp-servers.json').read_text())
+    merged_state = {**claude_state, 'mcpServers': {**claude_state.get('mcpServers', {}), **servers}}
+    if merged_state != claude_state:
+        content('.claude.json', json.dumps(merged_state, indent=2) + '\n')
+    else:
+        print(f'ok        {claude_state_path}')
     config_path = home / '.codex/config.toml'
     existing_config = config_path.read_text() if config_path.exists() else ''
     content('.codex/config.toml', merge_toml(existing_config, tomllib.loads((kit / 'config/codex-config.toml').read_text())))

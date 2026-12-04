@@ -1,0 +1,6 @@
+{
+  "aom": {
+    "type": "http",
+    "url": "https://ca-aom-cloud-dev-cus-api.blueflower-4aa57f4e.centralus.azurecontainerapps.io/mcp"
+  }
+}

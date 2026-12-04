@@ -16,6 +16,7 @@ profile (the macOS runtime already requires 3.13+).
 | `codex/` | Codex hooks and Herdr bridge under `~/.codex/` |
 | `config/claude-settings.json` | Merged into `~/.claude/settings.json` |
 | `config/codex-config.toml` | Managed scalar preferences merged into `~/.codex/config.toml` |
+| `config/claude-mcp-servers.json` | User-scope MCP servers merged into `~/.claude.json`; Codex servers live in `config/codex-config.toml` |
 | `config/statusline-v2.mjs` | `~/.claude/statusline-v2.mjs` |
 | `config/wt/profiles/` | `~/.config/wt/profiles`, linked as the user's repo profiles |
 
@@ -41,7 +42,7 @@ Malformed or unsupported settings stop the personal install before any personal 
 the runtime tool links may already have been installed.
 
 Plugin enablement is a declaration; the installer does not download plugins. Credentials,
-MCP authentication, local server declarations, checkout trust, session state, command-approval
+MCP authentication, local server declarations other than the managed MCP servers, checkout trust, session state, command-approval
 history, managed organization policy and caches are deliberately not imported. Existing local
 values survive a settings merge. No services are started or restarted by this installer.
 
